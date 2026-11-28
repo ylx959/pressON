@@ -1,0 +1,314 @@
+/* =====================================================================
+   Press On — Design Tokens v1
+   ---------------------------------------------------------------------
+   單一事實來源。Tailwind v4 透過 @theme inline 引用這裡的變數；radius 名稱已與 Tailwind 刻度一致
+   （對照表見 docs/design/design-system.md §15）。
+
+   分三層：
+     1. Primitive   原始色票與尺度（--po-*），元件不得直接引用
+     2. Semantic    依用途命名（--surface-*、--text-*、--q1-* ...）
+     3. Component   少數需要固定數值的元件尺寸（--sidebar-w ...）
+   另有 shadcn/ui 相容別名（--background、--primary ...）。
+
+   暗色模式：結構已預留於 [data-theme="dark"]，v1 不提供。依 Savee 做法，
+   以同一組語意 token 換成反轉的灰階實作。
+   ===================================================================== */
+
+:root {
+  /* -----------------------------------------------------------------
+     1. PRIMITIVES
+     ----------------------------------------------------------------- */
+
+  /* 中性色：純中性灰（R=G=B，Savee 式），不帶藍綠色偏 */
+  --po-white:       #FFFFFF;  /* 僅浮層（popover、選單、Tooltip）用，比面板再亮一階 */
+  --po-neutral-0:   #FDFDFD;  /* 面板、卡片 */
+  --po-neutral-25:  #FAFAFA;  /* 週末欄底 */
+  --po-neutral-50:  #F7F7F7;
+  --po-neutral-100: #F5F5F5;  /* muted：灰色 chip 底、分層底色 */
+  --po-neutral-150: #EDEDED;  /* hairline */
+  --po-neutral-200: #E5E5E5;  /* 一般邊框 */
+  --po-neutral-300: #D4D4D4;  /* 強邊框 */
+  --po-neutral-400: #A3A3A3;  /* 裝飾 icon、placeholder（不可當正文）*/
+  --po-neutral-500: #737373;  /* 次要文字，對 #FDFDFD 4.7:1（只用在白面上）*/
+  --po-neutral-600: #525252;  /* muted 底與霧面上的次要文字，對 #F5F5F5 7.2:1 */
+  --po-neutral-700: #404040;
+  --po-neutral-800: #2F2F2F;
+  --po-neutral-900: #1E1E1E;
+  --po-neutral-950: #0A0A0A;  /* 「黑」：主要按鈕、選中、今天、現在 */
+  --po-canvas:      #D9D9D9;  /* App 外背景 */
+
+  /* 霧面 Sidebar：保留參考圖的霧面，但色偏壓到極淡（各通道差 ≤ 4），
+     讀起來是「磨砂玻璃」而不是「青綠色」。全系統唯一帶微色偏的中性面。*/
+  --po-mist-1:      #E2E6E6;
+  --po-mist-2:      #E9EBEB;
+  --po-mist-3:      #F4F4F4;
+
+  /* 唯一強調色：電光藍（取自 Savee）。只表示「系統狀態」：鍵盤焦點、連結、選取。
+     不用於按鈕、導覽、內容分類，也不代表「現在」（那是黑色）。*/
+  --po-blue-500:    #3E46FF;  /* 對 #FDFDFD 5.9:1 */
+  --po-blue-50:     #EEEFFF;
+
+  /* 粉彩：bg（底）、edge（邊框/hover）、ink（文字，≥ 6:1）、
+     ink-muted（時間等次要文字，≥ 4.5:1）、solid（圓點/圖示）*/
+  --po-coral-bg: #FED6CD;  --po-coral-edge: #F6B8AA;  --po-coral-ink: #7C2D1D;  --po-coral-ink-muted: #8E3B2C;  --po-coral-solid: #E0634B;
+  --po-butter-bg:#FEEECD;  --po-butter-edge:#F3D69B;  --po-butter-ink:#6E4708;  --po-butter-ink-muted:#8A5A0E;  --po-butter-solid:#D29A2E;
+  --po-mint-bg:  #CCF6E0;  --po-mint-edge:  #A3E6C3;  --po-mint-ink:  #165C3B;  --po-mint-ink-muted:  #1E6E48;  --po-mint-solid:  #35A86E;
+  --po-sky-bg:   #E0F2FE;  --po-sky-edge:   #B8DDF6;  --po-sky-ink:   #164E73;  --po-sky-ink-muted:   #1F5F88;  --po-sky-solid:   #3B9EDB;
+  --po-lilac-bg: #E9E0FD;  --po-lilac-edge: #D2C2F7;  --po-lilac-ink: #4A2F86;  --po-lilac-ink-muted: #5B3F9A;  --po-lilac-solid: #8B6BE0;
+  --po-peri-bg:  #CDD4FE;  --po-peri-edge:  #AFB9F6;  --po-peri-ink:  #2E3A84;  --po-peri-ink-muted:  #3F4BA0;  --po-peri-solid:  #6475E8;
+  --po-fog-bg:   #EDEDED;  --po-fog-edge:   #DADADA;  --po-fog-ink:   #404040;  --po-fog-ink-muted:   #575757;  --po-fog-solid:   #8F8F8F;
+
+  /* 語意原色 */
+  --po-green-600: #157443;  --po-green-500: #22A05A;  --po-green-50: #E9F8EF;
+  --po-amber-600: #A15C07;  --po-amber-500: #E19A1B;  --po-amber-50: #FEF5E4;
+  --po-red-600:   #B42318;  --po-red-500:   #D93A2B;  --po-red-50:   #FDECEA;
+  --po-orange-500:#F2774B;  /* 未讀小圓點（僅裝飾，不承載文字）*/
+
+  /* -----------------------------------------------------------------
+     2. SEMANTIC — 表面與文字
+     ----------------------------------------------------------------- */
+  --surface-canvas:   var(--po-canvas);          /* 最外層 */
+  --surface-shell:    var(--po-neutral-0);        /* App 外框卡片底 */
+  --surface-sidebar:  linear-gradient(168deg, var(--po-mist-1) 0%, var(--po-mist-2) 38%, var(--po-mist-3) 82%);
+  --surface-panel:    var(--po-neutral-0);        /* 主內容面板 */
+  --surface-raised:   var(--po-white);            /* popover、選單、drawer */
+  --surface-subtle:   var(--po-neutral-100);      /* muted：灰 chip、分層底色、hover */
+  --surface-sunken:   var(--po-neutral-25);       /* 週末欄、停用區 */
+  --surface-inverse:  var(--po-neutral-950);      /* 黑：主按鈕、選中 chip、今天、現在 */
+  --surface-nav-active: var(--po-neutral-0);      /* Sidebar 選中項 */
+  --surface-overlay:  rgb(10 10 10 / 0.24);       /* Modal 背幕 */
+
+  --text-primary:    var(--po-neutral-950);
+  --text-secondary:  var(--po-neutral-500);
+  --text-secondary-on-subtle: var(--po-neutral-600);
+  --text-tertiary:   var(--po-neutral-400);       /* 僅 placeholder／disabled／裝飾 */
+  --text-inverse:    var(--po-neutral-0);
+
+  --icon-default:    var(--po-neutral-800);
+  --icon-muted:      var(--po-neutral-500);
+
+  --border-hairline: var(--po-neutral-150);
+  --border-default:  var(--po-neutral-200);
+  --border-strong:   var(--po-neutral-300);
+  --grid-line:       #F0F0F0;                     /* 行事曆格線，刻意比 hairline 更淡 */
+
+  /* 語意狀態 */
+  --success-fg: var(--po-green-600);  --success-icon: var(--po-green-500);  --success-bg: var(--po-green-50);
+  --warning-fg: var(--po-amber-600);  --warning-icon: var(--po-amber-500);  --warning-bg: var(--po-amber-50);
+  --danger-fg:  var(--po-red-600);    --danger-icon:  var(--po-red-500);    --danger-bg:  var(--po-red-50);
+  --info-fg:    var(--po-sky-ink);    --info-icon:    var(--po-sky-solid);  --info-bg:    var(--po-sky-bg);
+  --unread-dot: var(--po-orange-500);
+
+  /* -----------------------------------------------------------------
+     2b. SEMANTIC — Press On 領域
+     四象限採 Eisenhower 排列：
+       Q1 左上 重要且緊急   coral
+       Q2 右上 重要但不緊急 mint
+       Q3 左下 不重要但緊急 butter
+       Q4 右下 不重要且不緊急 fog
+     顏色永遠搭配「象限格標記」與文字標籤，不單靠顏色。
+     ----------------------------------------------------------------- */
+  --q1-bg: var(--po-coral-bg);  --q1-edge: var(--po-coral-edge);  --q1-ink: var(--po-coral-ink);  --q1-ink-muted: var(--po-coral-ink-muted);  --q1-solid: var(--po-coral-solid);
+  --q2-bg: var(--po-mint-bg);   --q2-edge: var(--po-mint-edge);   --q2-ink: var(--po-mint-ink);   --q2-ink-muted: var(--po-mint-ink-muted);   --q2-solid: var(--po-mint-solid);
+  --q3-bg: var(--po-butter-bg); --q3-edge: var(--po-butter-edge); --q3-ink: var(--po-butter-ink); --q3-ink-muted: var(--po-butter-ink-muted); --q3-solid: var(--po-butter-solid);
+  --q4-bg: var(--po-fog-bg);    --q4-edge: var(--po-fog-edge);    --q4-ink: var(--po-fog-ink);    --q4-ink-muted: var(--po-fog-ink-muted);    --q4-solid: var(--po-fog-solid);
+
+  /* CalendarEvent：固定時段，無象限、無完成狀態 */
+  --event-bg: var(--po-sky-bg);  --event-edge: var(--po-sky-edge);  --event-ink: var(--po-sky-ink);  --event-ink-muted: var(--po-sky-ink-muted);  --event-solid: var(--po-sky-solid);
+
+  /* Project 色標（使用者為專案挑選，僅用於小色點與標籤，不用於大面積）*/
+  --project-1: var(--po-lilac-solid);
+  --project-2: var(--po-peri-solid);
+  --project-3: var(--po-sky-solid);
+  --project-4: var(--po-mint-solid);
+  --project-5: var(--po-butter-solid);
+  --project-6: var(--po-coral-solid);
+
+  /* 「現在」：時間線、今天欄頭、推薦第一順位的錨點 */
+  --now-line: var(--po-neutral-950);
+  --now-pill-bg: var(--po-neutral-950);
+  --now-pill-fg: var(--po-neutral-0);
+
+  /* 強調色（系統狀態）*/
+  --brand:            var(--po-blue-500);
+  --link-fg:          var(--po-blue-500);
+  --selection-ring:   var(--po-blue-500);           /* 選取中的卡片、拖放目標 */
+  --selection-bg:     var(--po-blue-50);            /* 選取列底色 */
+  --text-selection:   rgb(62 70 255 / 0.18);       /* ::selection */
+
+  /* 焦點：藍色，與黑色元件、粉彩卡片都能區分（對黑 3.3:1、對 coral 4.5:1）*/
+  --focus-ring: var(--po-blue-500);
+  --focus-ring-inverse: var(--po-neutral-0);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* -----------------------------------------------------------------
+     3. TYPE
+     ----------------------------------------------------------------- */
+  /* 字族用 --font-family-*，Tailwind 端以 --font-sans: var(--font-family-sans) 對照 */
+  --font-family-sans: "Geist", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
+  --font-family-mono: "Geist Mono", "Noto Sans TC", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* OpenType：Savee 開 "liga","calt","cv01","ss07"（其自家字體專屬）。
+     Geist 端先開 liga/calt；Geist 實際提供的 ss／cv 需在實作時用 wakamaifondue
+     或 fontTools 確認後再加入，未確認前不開。數字欄位另開 tnum（等寬數字）。*/
+  --font-features:         "liga" 1, "calt" 1;
+  --font-features-numeric: "liga" 1, "calt" 1, "tnum" 1;
+
+  /* 字級用 --fs-*／--lh-*／--ls-*，避免和 Tailwind v4 的 --text-* 命名空間衝突；
+     Tailwind 端以 @theme inline 對照（見 design-system.md §15）。
+     字距規則（Savee）：字越大負字距越多；行高越大字越緊。
+     中文標題負字距上限 -0.025em，避免方塊字擠在一起。*/
+  --fs-display:   1.375rem;  --lh-display: 1.625rem;  --ls-display: -0.025em;   /* 22/26 頁面標題 */
+  --fs-title-lg:  1.125rem;  --lh-title-lg: 1.5rem;   --ls-title-lg: -0.02em;   /* 18/24 Now 卡、Modal 標題 */
+  --fs-title:     0.9375rem; --lh-title: 1.25rem;     --ls-title: -0.01em;      /* 15/20 區塊標題 */
+  --fs-body:      0.875rem;  --lh-body: 1.375rem;     --ls-body: -0.005em;      /* 14/22 正文、表單（中文需要 1.57 行高，不壓）*/
+  --fs-body-sm:   0.8125rem; --lh-body-sm: 1.25rem;   --ls-body-sm: 0;          /* 13/20 Nav、按鈕、chip */
+  --fs-caption:   0.75rem;   --lh-caption: 1.125rem;  --ls-caption: 0;          /* 12/18 事件卡、輔助 */
+  --fs-micro:     0.6875rem; --lh-micro: 1rem;        --ls-micro: 0.01em;       /* 11/16 只限數字與拉丁字 */
+
+  --weight-regular: 400;   /* 長段落、說明文字 */
+  --weight-medium:  500;   /* 介面文字預設：Nav、按鈕、chip、卡片標題、label、標題 */
+  --weight-semibold: 600;  /* 只給 Account 名稱與數字強調，少用 */
+
+  /* -----------------------------------------------------------------
+     SPACING（4px 基礎，含 2/6/10 細刻度給緊湊元件）
+     ----------------------------------------------------------------- */
+  --space-0: 0;
+  --space-0-5: 0.125rem; /* 2  */
+  --space-1: 0.25rem;    /* 4  */
+  --space-1-5: 0.375rem; /* 6  */
+  --space-2: 0.5rem;     /* 8  */
+  --space-2-5: 0.625rem; /* 10 */
+  --space-3: 0.75rem;    /* 12 */
+  --space-4: 1rem;       /* 16 */
+  --space-5: 1.25rem;    /* 20 */
+  --space-6: 1.5rem;     /* 24 */
+  --space-8: 2rem;       /* 32 */
+  --space-10: 2.5rem;    /* 40 */
+  --space-12: 3rem;      /* 48 */
+  --space-16: 4rem;      /* 64 */
+
+  /* -----------------------------------------------------------------
+     RADIUS — 微微圓角（覆寫參考圖的大圓角與 pill）
+     名稱刻意與 Tailwind v4 預設刻度一致（rounded-sm/md/lg/xl），
+     所以 rounded-md 直接就是 6px，不需要在 @theme 重新對照。
+     只用 4／6／8／12；rounded-full 只給 Avatar、狀態圓點、計數 badge。
+     不得使用 rounded-2xl 以上（Gate 0 §4）。
+     ----------------------------------------------------------------- */
+  --radius-sm:   4px;   /* keycap、事件卡內的狀態標籤、checkbox */
+  --radius-md:   6px;   /* 按鈕、chip、輸入框、NavItem 選中、IconButton、今天欄頭 */
+  --radius-lg:   8px;   /* 事件卡、Task 卡、選單、Popover、Tooltip、Toast、TopBar 框 */
+  --radius-xl:   12px;  /* App 外框卡片、主內容面板、Modal、Sheet、Overview 區塊卡（全系統上限，Gate 0）*/
+  --radius-full: 9999px;
+
+  /* -----------------------------------------------------------------
+     DEPTH — 細環線 + muted 底色分層，取代陰影（Savee）
+     同一平面上的元件一律用 inset 1px 環線；只有「真的浮在內容上」
+     的浮層（popover、drawer、toast、拖曳中的卡片）才加一層極淡陰影。
+     ----------------------------------------------------------------- */
+  --border-width: 1px;
+
+  --ring-hairline: inset 0 0 0 1px rgb(10 10 10 / 0.06);  /* Sidebar 選中項、keycap、Avatar */
+  --ring-default:  inset 0 0 0 1px rgb(10 10 10 / 0.10);  /* IconButton、secondary 按鈕、輸入框、TopBar 框 */
+  --ring-strong:   inset 0 0 0 1px rgb(10 10 10 / 0.18);  /* hover */
+  --ring-inverse:  inset 0 0 0 1px rgb(253 253 253 / 0.12); /* 黑色表面上 */
+  --ring-shell:    inset 0 0 0 1px rgb(253 253 253 / 0.55); /* 外框卡片內緣的亮邊（磨砂玻璃邊）*/
+
+  --shadow-none: none;
+  --shadow-nav-active: var(--ring-hairline);             /* 相容舊名：已改為環線 */
+  --shadow-shell: var(--ring-shell);                     /* 相容舊名：不再有投影 */
+  --shadow-popover: 0 0 0 1px rgb(10 10 10 / 0.08), 0 8px 24px -12px rgb(10 10 10 / 0.14);
+  --shadow-drawer:  0 0 0 1px rgb(10 10 10 / 0.08), -12px 0 32px -16px rgb(10 10 10 / 0.14);
+  --shadow-card-drag: 0 0 0 1px rgb(10 10 10 / 0.06), 0 8px 20px -8px rgb(10 10 10 / 0.18);
+
+  /* -----------------------------------------------------------------
+     MOTION
+     ----------------------------------------------------------------- */
+  --duration-instant: 80ms;
+  --duration-fast:    140ms;  /* hover、按壓 */
+  --duration-base:    200ms;  /* chip 切換、popover */
+  --duration-slow:    280ms;  /* drawer、modal 進場 */
+  --ease-out:      cubic-bezier(0.25, 0.25, 0, 1);  /* 預設（Savee）*/
+  --ease-in-out:   cubic-bezier(0.3, 0, 0, 1);      /* 位移較大：Drawer、重排、彈回 */
+  --ease-spring:   cubic-bezier(0.3, 2, 0.5, 1);    /* 少量：完成勾選的彈跳 */
+  --ease-in:       cubic-bezier(0.4, 0, 1, 1);      /* 離場用，時間取進場的 70% */
+  --ease-emphasis: var(--ease-in-out);              /* 相容舊名 */
+
+  /* -----------------------------------------------------------------
+     4. COMPONENT DIMENSIONS
+     ----------------------------------------------------------------- */
+  --shell-inset: 12px;          /* canvas 到外框卡片 */
+  --panel-inset: 8px;           /* 外框卡片到主面板（上、右、下）*/
+  --sidebar-w: 232px;
+  --sidebar-w-rail: 68px;
+  --topbar-h: 48px;
+  --control-h-sm: 28px;         /* chip、小按鈕 */
+  --control-h: 32px;            /* 按鈕、IconButton、輸入框（緊湊）*/
+  --control-h-lg: 40px;         /* 表單輸入框 */
+  --nav-item-h: 32px;
+  --cal-hour-h: 64px;
+  --cal-axis-w: 56px;
+  --cal-dayhead-h: 24px;
+  --drawer-w: 440px;
+  --z-sticky: 10;
+  --z-popover: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  /* -----------------------------------------------------------------
+     shadcn/ui 相容別名（shadcn 元件預設讀這些名稱）
+     ----------------------------------------------------------------- */
+  --background: var(--surface-panel);
+  --foreground: var(--text-primary);
+  --card: var(--surface-panel);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--surface-inverse);
+  --primary-foreground: var(--text-inverse);
+  --secondary: var(--surface-subtle);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-subtle);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--surface-subtle);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--danger-icon);
+  --destructive-foreground: var(--po-neutral-0);
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--focus-ring);
+  --brand-foreground: var(--po-neutral-0);
+  --radius: var(--radius-lg);
+}
+
+/* 暗色模式：v1 不啟用。只覆寫 Semantic 層，Primitive 不變。
+   粉彩在暗色下需改為「深底 + 亮 ink」，數值待暗色設計時定稿。 */
+[data-theme="dark"] {
+  /* --surface-canvas: ;
+     --surface-shell: ;
+     --surface-sidebar: ;
+     --surface-panel: ;
+     --surface-raised: ;
+     --surface-subtle: ;
+     --surface-sunken: ;
+     --surface-inverse: ;   暗色下「選中」改為白底黑字
+     --text-primary: ;
+     --text-secondary: ;
+     --text-inverse: ;
+     --border-hairline: ;
+     --border-default: ;
+     --grid-line: ;
+     --q1-bg: ; --q1-ink: ; ...
+     --focus-ring: ; */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0.01ms;
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+}

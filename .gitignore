@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.env*
+!.env.example
+next-env.d.ts
+playwright-report/
+test-results/
+.pnpm-store/
+.claude/settings.local.json
