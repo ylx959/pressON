@@ -4,51 +4,62 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Press On is a web app that applies the Eisenhower matrix plus deadlines to tell users "what is most worth doing now", growing into projects and team collaboration. Current build: a **no-login Guest MVP** — all data in browser IndexedDB behind ports, so a real backend/auth can replace storage without touching domain logic or UI.
+Press On is a web app that applies the Eisenhower matrix plus deadlines to tell users "what is most worth doing now", growing into projects and team collaboration. Current build: a **no-login Guest MVP** — all data lives in browser IndexedDB behind repository interfaces, so Supabase can replace storage later without touching domain logic or UI.
 
-- **UI language is English** (user decision, overrides earlier zh-TW decisions). Strings live in `apps/web/src/i18n/en.ts`. Docs (spec, plans, design, decisions) stay in Traditional Chinese.
+- **UI language is English.** Docs (spec, plans, design, decisions) stay in Traditional Chinese.
 - **Implement directly in the main session** — the user asked not to delegate to subagents.
+- Pages: Overview (`/overview`, views `?view=next|quadrant|all`), Projects (`/projects`, `/projects/[id]`), Calendar (`/calendar`, week view), Workshop (`/workshop`, **scaffold only** — no board functionality yet), Analytics, Settings. `/` redirects to `/overview` and is reserved for a future marketing page.
 
 ## Commands
 
-pnpm workspace, Node ≥ 24 (`.nvmrc`). Run from the repo root.
+Single Next.js app, pnpm, Node 24 (`devEngines` downloads it if the local Node differs — dependency-cruiser refuses Node 25). Run from the repo root.
 
 ```sh
 pnpm install
-pnpm dev                 # Next dev server → http://localhost:3000 (/ redirects to /app/overview)
+pnpm dev                 # http://localhost:3000
 pnpm build
-pnpm typecheck           # tsc in every package
+pnpm typecheck           # next typegen + tsc
 pnpm lint                # ESLint, --max-warnings=0
 pnpm lint:deps           # dependency-cruiser layer rules
-pnpm test                # Vitest in every package
-pnpm --filter @press-on/domain test -- time   # single package / test-name pattern
-pnpm e2e                 # Playwright (builds + starts on :3100; needs `pnpm --filter @press-on/web exec playwright install chromium` once)
-docker compose up --build web                 # prod image → :3000 (Dockerfile = Next standalone); not yet verified
+pnpm test                # Vitest (unit + IndexedDB via fake-indexeddb)
+pnpm exec vitest run src/server/algorithms/priority.test.ts   # single file
+pnpm e2e                 # Playwright: builds, serves on :3100 (first time: pnpm exec playwright install chromium)
+docker compose up --build web   # prod image on :3000 (STANDALONE=1 build); not yet verified end to end
 ```
 
-## Architecture
+## Layout and layering
 
-Layering is enforced by `tooling/dependency-cruiser.cjs` and ESLint — run `pnpm lint:deps && pnpm lint` after touching imports.
+```
+src/app/<route>/page.tsx      routing only — imports one view
+src/views/<page>.tsx          one file per page (overview, project, calendar, workshop, analytics, settings)
+src/components/global/        used across pages: shell (AppShell, Sidebar, TopBar, nav), UI primitives, TaskEditor, TaskRow
+src/components/<page>/        used by one page only (overview/, projects/, calendar/, workshop/, analytics/, settings/)
+src/features/tasks/           shared task logic for UI: formatting, useTaskActions, suggestions
+src/hooks/                    useData (query + refetch on any write), useNow
+src/server/domain/            pure rules: task state machine, project, schedule, quadrant, errors
+src/server/algorithms/        pure: priority-v1 ranking, analytics summary
+src/server/services/          use cases (optimistic lock, audit in same unit of work, soft delete)
+src/server/repositories/      repository interfaces + in-memory UnitOfWork for tests
+src/lib/local-db/             Dexie/IndexedDB UnitOfWork (snapshot → run in memory → commit in one transaction)
+src/lib/data-client.ts        composition root: the only way UI reaches data; notifies subscribers after writes
+src/types/, src/utils/        entity types (snake_case fields), time-zone math (Intl, no deps), cn()
+```
 
-- `packages/domain` — pure TS: Task state machine, priority-v1 ranking, time/zone math, schedule conflicts. No clock, randomness, browser APIs, or React (`Date.now`, `new Date()`, `Math.random`, `window`, `crypto` are lint errors). Time and IDs are injected.
-- `packages/application` — use cases; defines the two seams: `PressOnClient` (UI ↔ app) and `Repositories`/`UnitOfWork` (use cases ↔ storage).
-- `packages/adapter-local` — Dexie/IndexedDB implementation of the storage seam.
-- `packages/design-tokens/tokens.css` — the **only** copy of design tokens; web imports `@press-on/design-tokens/tokens.css` and maps them in `globals.css` `@theme inline`. Never copy it into `apps/web`.
-- `apps/web` — Next.js App Router. Talks to data only via `PressOnClient`; only `src/composition/` may import adapters. App routes live under `/app/...`; `/` is reserved for a future marketing page (temporary redirect in `next.config.ts`).
-- Future backend: TypeScript `apps/api` in this monorepo reusing domain + application (user decision); not part of the Guest MVP.
+Enforced by `tooling/dependency-cruiser.cjs` + ESLint: `server/` has no React/Next; `server/algorithms` and `server/domain` cannot read the clock, randomness or storage (`now` and IDs are injected); `server/services` reach storage only through repository interfaces; UI (`app`, `views`, `components`, `features`, `hooks`) reaches data only via `lib/data-client.ts`. When Supabase lands: add `src/lib/supabase/` repos + `src/app/api/*` routes calling the same services, and point `data-client` at them.
 
 ## Source of truth (priority order)
 
-spec (`docs/spec/press-on-product-spec.md`, incl. §20.0 Phase 0 guest exemptions) > `docs/decisions/2026-11-28-gate-0.md` (§11 = user decisions) > `docs/plans/2026-11-28-guest-mvp.md` (scope/behaviour/data, task list with test cases) > `docs/design/` (visuals/copy). `docs/architecture/architecture.md` has full type signatures; `docs/GLOSSARY.md` has domain terms.
+spec (`docs/specs/press-on-product-spec.md`, incl. §20.0 Phase 0 guest exemptions) > `docs/decisions/2026-11-28-gate-0.md` (§11 = user decisions) > `docs/plans/2026-11-28-guest-mvp.md` > `docs/design/`. The plan still describes the earlier monorepo layout; scope/behaviour rules in it still apply.
 
 ## Rules that are easy to get wrong
 
-- Persisted times are UTC ISO strings with ms + `Z`; display in the account timezone. All-day due date = next local midnight (exclusive).
-- IDs are UUIDv7; every mutable entity has `version` (optimistic lock → `VERSION_CONFLICT`); 30-day soft delete via `deleted_at`; audit entries are written in the same transaction as the change. Only "clear local data" bypasses soft delete/audit.
-- The system never changes a Task's quadrant or moves/cancels scheduled blocks without user confirmation. No drag-and-drop in the MVP; only shortcut is `N`.
-- Status buttons come from `allowedActions`; `not_started → completed` is allowed.
-- No `@dnd-kit`, `motion`, Turborepo/Nx, or global store. UI deps: shadcn/ui (Radix), `lucide-react`, `sonner`, `react-day-picker`.
+- Persisted times are UTC ISO strings with ms + `Z`; display in the account time zone. All-day due date = next local midnight (exclusive).
+- Every mutable entity has `version`; stale writes throw `VERSION_CONFLICT`. Audit entries are written in the same unit of work as the change. Only "Clear local data" bypasses soft delete/audit.
+- priority-v1 (spec §11.2 + importance factor 0.4 for not-important quadrants) is deterministic and will be frozen once released — changes need `priority-v2`.
+- The system never changes a quadrant or moves/cancels scheduled blocks on its own: `planBlock` returns `needsConfirmation` for conflicts/over-estimate; future blocks are only *offered* for cancellation. Blocks that already ended can't be created (`BLOCK_IN_PAST`). No drag-and-drop; only shortcut is `N`.
+- Status buttons come from `allowedActions`; they apply immediately (not on "Save"). `not_started → completed` is allowed.
+- No `@dnd-kit`, `motion`, or global store. UI deps: `lucide-react`, `sonner`, `geist`.
 
 ## Visual style
 
-Miro-like minimalism + the user's reference image (structure) + savee.com (material): pure-neutral grays, black only for "now" and primary actions, electric blue `#3E46FF` only for focus/links/selection, pastel colors only on content (quadrants), 1px inset rings instead of shadows. **Subtle corners** like the user's `~/Developer/Resite/web`: 6px controls, 8px cards/menus, 12px panels/modals, 14px app frame only; fully round only for avatars, dots, count badges — no pill buttons. Specs: `docs/design/design-system.md` (§15 = Tailwind token mapping), `docs/design/pages.md`.
+Full-bleed web layout like savee.com / miro.com — sidebar edge to edge, flat header with a hairline, no framed app-in-a-card. Pure-neutral grays, black only for "now" and primary actions, electric blue only for focus/links/selection, pastel colors only on content (quadrants; events use striped sky). 1px inset rings instead of shadows. **Subtle corners** (like the user's `~/Developer/Resite/web`): 6px controls, 8px cards/menus, 12px panels/dialogs; fully round only for avatars, dots, badges — no pill buttons. Tokens: `src/app/tokens.css` (mapped to Tailwind in `globals.css`); specs in `docs/design/`.

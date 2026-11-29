@@ -3,8 +3,20 @@
  * in the same unit of work. Runs in the browser today (IndexedDB) and in API routes
  * once Supabase lands — it never touches storage directly.
  */
+import { summarize } from '@/server/algorithms/analytics';
 import { rankTasks, type RankingResult } from '@/server/algorithms/priority';
 import { DomainError } from '@/server/domain/errors';
+import {
+  checkBlockTimes,
+  createCalendarEvent,
+  findConflicts,
+  futureBlocks,
+  isSchedulable,
+  overlaps,
+  scheduleSummary,
+  type CalendarEventInput,
+  type Conflict,
+} from '@/server/domain/schedule';
 import { createProject, editProject, projectProgress, type ProjectInput, type ProjectProgress } from '@/server/domain/project';
 import { applyAction, createTask, editTask, reviewValue, type TaskInput, type TaskPatch } from '@/server/domain/task';
 import type { Clock, IdGenerator, Repositories, UnitOfWork } from '@/server/repositories/types';
@@ -12,16 +24,24 @@ import type {
   Account,
   AuditEventType,
   AuditLogEntry,
+  CalendarEvent,
   Instant,
   Project,
   ProjectId,
+  ScheduledBlock,
   Task,
   TaskAction,
   TaskId,
   TimeZoneId,
 } from '@/types';
 
+import { diffMs } from '@/utils/time';
+
 export const SOFT_DELETE_DAYS = 30;
+
+export type PlanBlockResult =
+  | { status: 'saved'; block: ScheduledBlock }
+  | { status: 'needsConfirmation'; conflicts: Conflict[]; overEstimate: number };
 
 export interface ServiceDeps {
   uow: UnitOfWork;
@@ -45,6 +65,8 @@ export interface ExportBundle {
   account: Account;
   projects: Project[];
   tasks: Task[];
+  events: CalendarEvent[];
+  blocks: ScheduledBlock[];
   audit: AuditLogEntry[];
 }
 
@@ -301,6 +323,109 @@ export function createServices({ uow, clock, ids, defaultTimeZone }: ServiceDeps
     getRanking: () =>
       uow.run(async (repos) => rankTasks({ tasks: await repos.tasks.list(), calculatedAt: clock.now() })),
 
+    // ---- schedule ------------------------------------------------------------
+    /** Events, planned blocks and tasks for [start, end). Blocks of deleted tasks are hidden (R-28). */
+    getSchedule: (start: Instant, end: Instant) =>
+      uow.run(async (repos) => {
+        const [events, blocks, tasks] = await Promise.all([repos.events.list(), repos.blocks.list(), repos.tasks.list()]);
+        const live = new Map(tasks.filter((t) => !t.deleted_at).map((t) => [t.id, t]));
+        const inRange = (x: { starts_at: Instant; ends_at: Instant }) => overlaps(x, { starts_at: start, ends_at: end });
+        const openTasks = [...live.values()].filter(isSchedulable);
+        return {
+          events: events.filter((e) => !e.deleted_at && inRange(e)),
+          blocks: blocks.filter((b) => b.status === 'planned' && live.has(b.task_id) && inRange(b)),
+          tasks: Object.fromEntries(live),
+          /** Open tasks that still have unscheduled minutes (or no estimate yet). */
+          unscheduled: openTasks
+            .map((t) => ({ task: t, summary: scheduleSummary(t, blocks) }))
+            .filter(({ summary }) => summary.unscheduled === null || summary.unscheduled > 0),
+        };
+      }),
+
+    createEvent: (input: CalendarEventInput) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const now = clock.now();
+        const ev = createCalendarEvent(input, { id: ids.newId(), accountId: acc.id, now });
+        await repos.events.put(ev);
+        await audit(repos, acc.id, 'calendar_event.created', 'calendar_event', ev.id, null, { title: ev.title }, now);
+        return ev;
+      }),
+
+    deleteEvent: (id: string, version: number) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const ev = assertVersion(await repos.events.get(id), version, 'Event');
+        const now = clock.now();
+        await repos.events.put({ ...ev, deleted_at: now, version: ev.version + 1, updated_at: now });
+        await audit(repos, acc.id, 'calendar_event.deleted', 'calendar_event', id, null, { deleted_at: now }, now);
+      }),
+
+    /**
+     * Plans (or moves) a block. Conflicts or going over the estimate are returned as
+     * `needsConfirmation` unless `confirmed` — nothing is silently overwritten (spec §5.4).
+     */
+    planBlock: (input: { task_id: string; starts_at: Instant; ends_at: Instant; block?: { id: string; version: number }; confirmed?: boolean }) =>
+      uow.run(async (repos): Promise<PlanBlockResult> => {
+        const acc = await account(repos);
+        const now = clock.now();
+        const [task, events, blocks, tasks] = await Promise.all([
+          repos.tasks.get(input.task_id),
+          repos.events.list(),
+          repos.blocks.list(),
+          repos.tasks.list(),
+        ]);
+        if (!task) throw new DomainError('NOT_FOUND', 'Task not found.');
+        const existing = input.block ? assertVersion(await repos.blocks.get(input.block.id), input.block.version, 'Block') : undefined;
+        checkBlockTimes(task, input.starts_at, input.ends_at, now, !existing);
+        const interval = { starts_at: input.starts_at, ends_at: input.ends_at };
+        const conflicts = findConflicts(interval, events, blocks, new Map(tasks.map((t) => [t.id, t])), existing?.id);
+        const summary = scheduleSummary(task, blocks, existing?.id);
+        const minutes = Math.round(diffMs(input.ends_at, input.starts_at) / 60_000);
+        const overEstimate = summary.estimate !== null && summary.scheduled + minutes > summary.estimate ? summary.scheduled + minutes - summary.estimate : 0;
+        if ((conflicts.length || overEstimate) && !input.confirmed) return { status: 'needsConfirmation', conflicts, overEstimate };
+
+        if (existing) {
+          const next: ScheduledBlock = { ...existing, ...interval, version: existing.version + 1, updated_at: now };
+          await repos.blocks.put(next);
+          await audit(repos, acc.id, 'scheduled_block.rescheduled', 'scheduled_block', next.id, { starts_at: existing.starts_at, ends_at: existing.ends_at }, { ...interval, created_with_conflict: conflicts.length > 0 }, now);
+          return { status: 'saved', block: next };
+        }
+        const block: ScheduledBlock = {
+          id: ids.newId(),
+          task_id: task.id,
+          scheduled_for_account_id: acc.id,
+          ...interval,
+          status: 'planned',
+          created_with_conflict: conflicts.length > 0,
+          version: 1,
+          created_by: acc.id,
+          created_at: now,
+          updated_at: now,
+        };
+        await repos.blocks.put(block);
+        await audit(repos, acc.id, 'scheduled_block.created', 'scheduled_block', block.id, null, { task_id: task.id, ...interval, created_with_conflict: block.created_with_conflict }, now);
+        return { status: 'saved', block };
+      }),
+
+    cancelBlocks: (refs: ReadonlyArray<{ id: string; version: number }>) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const now = clock.now();
+        for (const ref of refs) {
+          const b = assertVersion(await repos.blocks.get(ref.id), ref.version, 'Block');
+          await repos.blocks.put({ ...b, status: 'cancelled', version: b.version + 1, updated_at: now });
+          await audit(repos, acc.id, 'scheduled_block.cancelled', 'scheduled_block', b.id, { status: 'planned' }, { status: 'cancelled' }, now);
+        }
+      }),
+
+    /** Future planned blocks of a task — offered for cancellation after complete/cancel. */
+    futureBlocksOf: (taskId: string) => uow.run(async (repos) => futureBlocks(taskId, await repos.blocks.list(), clock.now())),
+
+    // ---- analytics -----------------------------------------------------------
+    getAnalytics: (windowDays = 30) =>
+      uow.run(async (repos) => summarize({ tasks: await repos.tasks.list(), audit: await repos.audit.list(), now: clock.now(), windowDays })),
+
     // ---- data ----------------------------------------------------------------
     exportData: () =>
       uow.run(async (repos): Promise<ExportBundle> => ({
@@ -309,6 +434,8 @@ export function createServices({ uow, clock, ids, defaultTimeZone }: ServiceDeps
         account: await account(repos),
         projects: await repos.projects.list(),
         tasks: await repos.tasks.list(),
+        events: await repos.events.list(),
+        blocks: await repos.blocks.list(),
         audit: await repos.audit.list(),
       })),
 

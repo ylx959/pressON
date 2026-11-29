@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     // e2e/ is run by Playwright.
-    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
   },
 });

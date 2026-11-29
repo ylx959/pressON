@@ -74,6 +74,35 @@ describe('services', () => {
     expect((await s.listTasks()).every((t) => t.project_id === null)).toBe(true);
   });
 
+  it('asks before saving a conflicting or over-estimate block, then saves when confirmed', async () => {
+    const { s, uow } = setup();
+    const t = await s.createTask({ title: 'Deep work', quadrant: 'important_not_urgent', estimated_duration_minutes: 60 });
+    await s.createEvent({ title: 'Standup', starts_at: '2026-11-28T01:00:00.000Z', ends_at: '2026-11-28T01:30:00.000Z' });
+    const slot = { task_id: t.id, starts_at: '2026-11-28T01:00:00.000Z', ends_at: '2026-11-28T02:30:00.000Z' };
+    const first = await s.planBlock(slot);
+    expect(first).toMatchObject({ status: 'needsConfirmation', overEstimate: 30, conflicts: [{ kind: 'event', title: 'Standup' }] });
+    expect((await s.getSchedule('2026-11-28T00:00:00.000Z', '2026-11-29T00:00:00.000Z')).blocks).toEqual([]);
+    const saved = await s.planBlock({ ...slot, confirmed: true });
+    expect(saved).toMatchObject({ status: 'saved', block: { created_with_conflict: true } });
+    const schedule = await s.getSchedule('2026-11-28T00:00:00.000Z', '2026-11-29T00:00:00.000Z');
+    expect(schedule.blocks).toHaveLength(1);
+    expect(schedule.unscheduled).toEqual([]);
+    expect((await uow.run((r) => r.audit.list())).map((e) => e.event_type)).toContain('scheduled_block.created');
+  });
+
+  it('refuses blocks that already ended and offers future blocks for cancellation', async () => {
+    const { s } = setup();
+    const t = await s.createTask({ title: 'A', quadrant: 'important_urgent', estimated_duration_minutes: 120 });
+    await expect(s.planBlock({ task_id: t.id, starts_at: '2026-11-27T22:00:00.000Z', ends_at: '2026-11-27T23:00:00.000Z' })).rejects.toMatchObject({
+      code: 'BLOCK_IN_PAST',
+    });
+    await s.planBlock({ task_id: t.id, starts_at: '2026-11-28T02:00:00.000Z', ends_at: '2026-11-28T03:00:00.000Z' });
+    const future = await s.futureBlocksOf(t.id);
+    expect(future).toHaveLength(1);
+    await s.cancelBlocks(future);
+    expect(await s.futureBlocksOf(t.id)).toEqual([]);
+  });
+
   it('purges soft-deleted tasks after 30 days', async () => {
     const { s, tick } = setup();
     const t = await s.createTask({ title: 'A', quadrant: 'important_urgent' });

@@ -5,7 +5,8 @@ import { getClient } from '@/lib/data-client';
 import type { RankingResult } from '@/server/algorithms/priority';
 import type { Task, TaskAction } from '@/types';
 import { ACTION_TOAST, UNDO_ACTION } from '../format';
-import { useTaskEditor } from '../components/TaskEditor';
+import { suggestCancelFutureBlocks } from '../suggestions';
+import { useTaskEditor } from '@/components/global/TaskEditor';
 
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Something went wrong.';
@@ -31,6 +32,7 @@ export function useTaskActions() {
           : {}),
       });
       if (action === 'complete' && next.expected_value_score !== null) reviewValue(next);
+      if (action === 'complete' || action === 'cancel') void suggestCancelFutureBlocks(next.id);
       return next;
     } catch (e) {
       toast(errorMessage(e));

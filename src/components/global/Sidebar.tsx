@@ -45,7 +45,7 @@ export function Sidebar() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <aside className="flex w-[232px] shrink-0 flex-col px-3.5 pt-5 pb-4 max-[1179px]:w-[68px] max-[1179px]:px-2.5">
+    <aside className="flex h-full w-[232px] shrink-0 flex-col border-r border-border-hairline bg-sidebar px-3.5 pt-5 pb-4 max-[1179px]:w-[68px] max-[1179px]:px-2.5">
       <div className="mb-7 flex h-8 items-center gap-2.5 px-1.5 max-[1179px]:justify-center max-[1179px]:px-0">
         <Logo />
         <span className="text-title font-medium max-[1179px]:sr-only">Press On</span>

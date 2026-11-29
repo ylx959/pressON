@@ -1,4 +1,4 @@
-import { CalendarClock, ChartLine, FolderKanban, House, Settings, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ChartLine, FolderKanban, House, Settings, Shapes, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   href: `/${string}`;
@@ -8,9 +8,10 @@ export interface NavItem {
 
 /** Main navigation, top to bottom (spec §9). Settings and the account sit at the bottom. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: House },
+  { href: '/overview', label: 'Overview', icon: House },
   { href: '/projects', label: 'Projects', icon: FolderKanban },
   { href: '/calendar', label: 'Calendar', icon: CalendarClock },
+  { href: '/workshop', label: 'Workshop', icon: Shapes },
   { href: '/analytics', label: 'Analytics', icon: ChartLine },
 ];
 

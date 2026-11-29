@@ -19,7 +19,7 @@ module.exports = {
       to: {
         path: [
           '(^|/)node_modules/(react|react-dom|next)(/|$)',
-          '^src/(app|components|features|hooks)/',
+          '^src/(app|components|features|hooks|views)/',
         ],
       },
     },
@@ -41,7 +41,7 @@ module.exports = {
       name: 'ui-uses-data-client',
       comment: 'UI reaches data only through src/lib/data-client.ts, never storage directly.',
       severity: 'error',
-      from: { path: '^src/(app|components|features|hooks)/' },
+      from: { path: '^src/(app|components|features|hooks|views)/' },
       to: {
         path: [
           '^src/lib/(local-db|supabase)/',

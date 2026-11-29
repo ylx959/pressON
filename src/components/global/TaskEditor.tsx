@@ -2,17 +2,18 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/Button';
-import { Dialog } from '@/components/ui/Dialog';
-import { Field, Select, TextArea, TextInput } from '@/components/ui/Field';
-import { QUADRANT_LABEL, QUADRANT_TONE, QuadrantMark } from '@/components/ui/QuadrantMark';
+import { Button } from '@/components/global/Button';
+import { Dialog } from '@/components/global/Dialog';
+import { Field, Select, TextArea, TextInput } from '@/components/global/Field';
+import { QUADRANT_LABEL, QUADRANT_TONE, QuadrantMark } from '@/components/global/QuadrantMark';
 import { useData } from '@/hooks/useData';
 import { getClient } from '@/lib/data-client';
 import { allowedActions } from '@/server/domain/task';
 import { QUADRANTS, type Quadrant, type Task, type TaskAction } from '@/types';
 import { cn } from '@/utils/cn';
 import { allDayDueAt, instantFromLocal, toLocalParts } from '@/utils/time';
-import { ACTION_LABEL, ACTION_TOAST, STATUS_LABEL, allDayLocalDate } from '../format';
+import { ACTION_LABEL, ACTION_TOAST, STATUS_LABEL, allDayLocalDate } from '@/features/tasks/format';
+import { suggestCancelFutureBlocks } from '@/features/tasks/suggestions';
 
 interface EditorApi {
   openNew: (defaults?: { project_id?: string | null }) => void;
@@ -148,6 +149,7 @@ function TaskFormBody({ initial, defaultProjectId, onClose, onCompleted, tz }: T
       setTask(next);
       toast(ACTION_TOAST[action]);
       if (action === 'complete') onCompleted(next);
+      if (action === 'complete' || action === 'cancel') void suggestCancelFutureBlocks(next.id);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Something went wrong.');
     }
