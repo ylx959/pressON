@@ -15,6 +15,14 @@ import { getClient } from '@/lib/data-client';
 import { SOFT_DELETE_DAYS } from '@/server/services';
 import type { Account } from '@/types';
 
+interface TrashItem {
+  kind: 'Task' | 'Board';
+  id: string;
+  title: string;
+  version: number;
+  deleted_at: string;
+}
+
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section className="grid grid-cols-[260px_minmax(0,560px)] gap-8 border-b border-border-hairline py-8 first:pt-2 last:border-0">
@@ -98,8 +106,16 @@ function ProfileForm({ account }: { account: Account }) {
 export function Settings() {
   const [clearing, setClearing] = useState(false);
   const data = useData(async (c) => {
-    const [account, tasks] = await Promise.all([c.getAccount(), c.listTasks({ includeDeleted: true })]);
-    return { account, trash: tasks.filter((t) => t.deleted_at) };
+    const [account, tasks, boards] = await Promise.all([
+      c.getAccount(),
+      c.listTasks({ includeDeleted: true }),
+      c.listBoards({ includeDeleted: true }),
+    ]);
+    const trash: TrashItem[] = [
+      ...tasks.filter((t) => t.deleted_at).map((t) => ({ kind: 'Task' as const, id: t.id, title: t.title, version: t.version, deleted_at: t.deleted_at! })),
+      ...boards.filter((b) => b.deleted_at).map((b) => ({ kind: 'Board' as const, id: b.id, title: b.title, version: b.version, deleted_at: b.deleted_at! })),
+    ].sort((a, b) => b.deleted_at.localeCompare(a.deleted_at));
+    return { account, trash };
   });
 
   let body;
@@ -113,21 +129,21 @@ export function Settings() {
           <ProfileForm key={account.version} account={account} />
         </Section>
 
-        <Section title="Trash" description={`Deleted tasks stay here for ${SOFT_DELETE_DAYS} days, then are removed for good.`}>
+        <Section title="Trash" description={`Deleted tasks and boards stay here for ${SOFT_DELETE_DAYS} days, then are removed for good.`}>
           {trash.length === 0 ? (
             <p className="text-body-sm font-normal text-text-secondary">Trash is empty.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {trash.map((t) => (
                 <li key={t.id} className="flex items-center gap-3 rounded-lg px-3 py-2 inset-shadow-hairline">
+                  <span className="w-12 shrink-0 text-caption font-normal text-text-secondary">{t.kind}</span>
                   <span className="min-w-0 flex-1 truncate text-body-sm">{t.title}</span>
-                  <span className="text-caption font-normal text-text-secondary">Deleted {formatDateTime(t.deleted_at!, account.timezone, false)}</span>
+                  <span className="text-caption font-normal text-text-secondary">Deleted {formatDateTime(t.deleted_at, account.timezone, false)}</span>
                   <Button
                     size="sm"
                     onClick={() =>
-                      getClient()
-                        .restoreTask(t.id, t.version)
-                        .then(() => toast('Task restored.'))
+                      (t.kind === 'Board' ? getClient().restoreBoard(t.id, t.version) : getClient().restoreTask(t.id, t.version))
+                        .then(() => toast(`${t.kind} restored.`))
                         .catch((e: unknown) => toast(errorMessage(e)))
                     }
                   >

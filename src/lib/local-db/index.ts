@@ -11,13 +11,16 @@ import type { AppendRepo, EntityRepo, Repositories, UnitOfWork } from '@/server/
 
 type Row = { id: string };
 
-const TABLES = ['accounts', 'projects', 'tasks', 'events', 'blocks', 'statusChanges', 'snapshots', 'audit'] as const;
+const TABLES_V1 = ['accounts', 'projects', 'tasks', 'events', 'blocks', 'statusChanges', 'snapshots', 'audit'] as const;
+/** v2 (2026-11-29): Workshop boards. New tables only, so no data upgrade is needed. */
+const TABLES = [...TABLES_V1, 'boards', 'boardDocuments'] as const;
 type TableName = (typeof TABLES)[number];
 
 class PressOnDb extends Dexie {
   constructor(name: string) {
     super(name);
-    this.version(1).stores(Object.fromEntries(TABLES.map((t) => [t, 'id'])));
+    this.version(1).stores(Object.fromEntries(TABLES_V1.map((t) => [t, 'id'])));
+    this.version(2).stores(Object.fromEntries(TABLES.map((t) => [t, 'id'])));
   }
   t(name: TableName): Table<Row, string> {
     return this.table(name);
@@ -78,6 +81,8 @@ export function createLocalUnitOfWork(name = 'press-on'): UnitOfWork {
           tasks: entityRepo(drafts.tasks),
           events: entityRepo(drafts.events),
           blocks: entityRepo(drafts.blocks),
+          boards: entityRepo(drafts.boards),
+          boardDocuments: entityRepo(drafts.boardDocuments),
           statusChanges: appendRepo(drafts.statusChanges),
           snapshots: appendRepo(drafts.snapshots),
           audit: appendRepo(drafts.audit),

@@ -8,7 +8,7 @@ Press On is a web app that applies the Eisenhower matrix plus deadlines to tell 
 
 - **UI language is English.** Docs (spec, plans, design, decisions) stay in Traditional Chinese.
 - **Implement directly in the main session** — the user asked not to delegate to subagents (the project's custom agents were removed).
-- Pages: Overview (`/overview`, views `?view=next|quadrant|all`), Projects (`/projects`, `/projects/[id]`), Calendar (`/calendar`, week view), Workshop (`/workshop`, **scaffold only** — no board functionality yet), Analytics, Settings. `/` redirects to `/overview` and is reserved for a future marketing page. What each page should do and what is still missing: `docs/views/`.
+- Pages: Overview (`/overview`, views `?view=next|quadrant|all`), Projects (`/projects`, `/projects/[id]`), Calendar (`/calendar`, week view), Workshop (`/workshop` board list — list/grid, filters, rename, duplicate, move to project, delete; `/workshop/[id]` canvas is still a **scaffold**), Analytics, Settings. `/` redirects to `/overview` and is reserved for a future marketing page. What each page should do and what is still missing: `docs/views/`.
 
 ## Commands
 

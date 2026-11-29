@@ -1,7 +1,7 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/utils/cn';
 
 /**
@@ -13,14 +13,22 @@ export function DeleteButton({
   label,
   onConfirm,
   className,
+  startArmed = false,
 }: {
   /** What gets deleted, for screen readers and the tooltip — e.g. "Delete task". */
   label: string;
   onConfirm: () => void | Promise<void>;
   className?: string;
+  /** Open already expanded and focused (e.g. the Delete key on a list item). */
+  startArmed?: boolean;
 }) {
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState(startArmed);
   const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (startArmed) ref.current?.focus();
+  }, [startArmed]);
 
   const onClick = async () => {
     if (!armed) {
@@ -46,6 +54,7 @@ export function DeleteButton({
 
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={armed ? `${label} — click again to confirm` : label}
       title={armed ? undefined : label}

@@ -17,6 +17,7 @@ import {
   type CalendarEventInput,
   type Conflict,
 } from '@/server/domain/schedule';
+import { createBoard, duplicateBoard, markOpened, moveBoard, renameBoard } from '@/server/domain/board';
 import { createProject, editProject, projectProgress, type ProjectInput, type ProjectProgress } from '@/server/domain/project';
 import { applyAction, createTask, editTask, reviewValue, type TaskInput, type TaskPatch } from '@/server/domain/task';
 import type { Clock, IdGenerator, Repositories, UnitOfWork } from '@/server/repositories/types';
@@ -24,6 +25,9 @@ import type {
   Account,
   AuditEventType,
   AuditLogEntry,
+  Board,
+  BoardDocument,
+  BoardId,
   CalendarEvent,
   Instant,
   Project,
@@ -59,6 +63,10 @@ export interface ProjectWithProgress extends Project {
   progress: ProjectProgress;
 }
 
+export interface BoardWithProject extends Board {
+  project_name: string | null;
+}
+
 export interface ExportBundle {
   schema_version: 1;
   exported_at: Instant;
@@ -67,6 +75,8 @@ export interface ExportBundle {
   tasks: Task[];
   events: CalendarEvent[];
   blocks: ScheduledBlock[];
+  boards: Board[];
+  boardDocuments: BoardDocument[];
   audit: AuditLogEntry[];
 }
 
@@ -117,12 +127,25 @@ export function createServices({ uow, clock, ids, defaultTimeZone }: ServiceDeps
     return created;
   }
 
+  /** Boards (and later events) can only join a project that exists and isn't archived. */
+  async function assertProjectOpen(repos: Repositories, projectId: ProjectId): Promise<void> {
+    const p = await repos.projects.get(projectId);
+    if (!p || p.deleted_at) throw new DomainError('NOT_FOUND', 'Project not found.');
+    if (p.archived_at) throw new DomainError('VALIDATION_FAILED', 'This project is archived. Unarchive it to add boards.', { project_id: 'This project is archived.' });
+  }
+
   /** Permanently drop soft-deleted rows older than the retention window. */
   async function purgeExpired(repos: Repositories, now: Instant): Promise<void> {
     const cutoff = Date.parse(now) - SOFT_DELETE_DAYS * 86_400_000;
     for (const repo of [repos.tasks, repos.projects] as const) {
       for (const row of await repo.list()) {
         if (row.deleted_at && Date.parse(row.deleted_at) < cutoff) await repo.delete(row.id);
+      }
+    }
+    for (const b of await repos.boards.list()) {
+      if (b.deleted_at && Date.parse(b.deleted_at) < cutoff) {
+        await repos.boards.delete(b.id);
+        await repos.boardDocuments.delete(b.id);
       }
     }
   }
@@ -213,7 +236,112 @@ export function createServices({ uow, clock, ids, defaultTimeZone }: ServiceDeps
         for (const t of await repos.tasks.list()) {
           if (t.project_id === id) await repos.tasks.put({ ...t, project_id: null, version: t.version + 1, updated_at: now });
         }
+        for (const b of await repos.boards.list()) {
+          if (b.project_id === id) await repos.boards.put({ ...b, project_id: null, version: b.version + 1 });
+        }
         await audit(repos, acc.id, 'project.deleted', 'project', id, null, { deleted_at: now }, now);
+      }),
+
+    // ---- workshop boards -----------------------------------------------------
+    /** Board metadata for the Workshop list (never the content). Newest edit first. */
+    listBoards: (opts: { includeDeleted?: boolean } = {}) =>
+      uow.run(async (repos): Promise<BoardWithProject[]> => {
+        const [boards, projects] = await Promise.all([repos.boards.list(), repos.projects.list()]);
+        const names = new Map(projects.filter((p) => !p.deleted_at).map((p) => [p.id, p.name]));
+        return boards
+          .filter((b) => opts.includeDeleted || !b.deleted_at)
+          .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+          .map((b) => ({ ...b, project_name: b.project_id ? (names.get(b.project_id) ?? null) : null }));
+      }),
+
+    getBoard: (id: BoardId) =>
+      uow.run(async (repos): Promise<BoardWithProject | null> => {
+        const b = await repos.boards.get(id);
+        if (!b || b.deleted_at) return null;
+        const p = b.project_id ? await repos.projects.get(b.project_id) : undefined;
+        return { ...b, project_name: p && !p.deleted_at ? p.name : null };
+      }),
+
+    createBoard: (input: { title?: string; project_id?: ProjectId | null } = {}) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const now = clock.now();
+        if (input.project_id) await assertProjectOpen(repos, input.project_id);
+        const { board, document } = createBoard(input, { id: ids.newId(), accountId: acc.id, now });
+        await repos.boards.put(board);
+        await repos.boardDocuments.put(document);
+        await audit(repos, acc.id, 'board.created', 'board', board.id, null, { title: board.title, project_id: board.project_id }, now);
+        return board;
+      }),
+
+    renameBoard: (id: BoardId, version: number, title: string) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const b = assertVersion(await repos.boards.get(id), version, 'Board');
+        const now = clock.now();
+        const next = renameBoard(b, title, now);
+        await repos.boards.put(next);
+        await audit(repos, acc.id, 'board.renamed', 'board', id, { title: b.title }, { title: next.title }, now);
+        return next;
+      }),
+
+    duplicateBoard: (id: BoardId) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const b = await repos.boards.get(id);
+        if (!b || b.deleted_at) throw new DomainError('NOT_FOUND', 'Board not found.');
+        const now = clock.now();
+        const { board, document } = duplicateBoard(b, await repos.boardDocuments.get(id), { id: ids.newId(), accountId: acc.id, now });
+        await repos.boards.put(board);
+        await repos.boardDocuments.put(document);
+        await audit(repos, acc.id, 'board.duplicated', 'board', board.id, { source_id: id }, { title: board.title }, now);
+        return board;
+      }),
+
+    moveBoardToProject: (id: BoardId, version: number, projectId: ProjectId | null) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const b = assertVersion(await repos.boards.get(id), version, 'Board');
+        if (projectId) await assertProjectOpen(repos, projectId);
+        const now = clock.now();
+        const next = moveBoard(b, projectId, now);
+        await repos.boards.put(next);
+        await audit(repos, acc.id, 'board.moved', 'board', id, { project_id: b.project_id }, { project_id: projectId }, now);
+        return next;
+      }),
+
+    /** Records that the user opened the board (for "Last opened" sorting). Not an edit, no audit. */
+    markBoardOpened: (id: BoardId) =>
+      uow.run(async (repos) => {
+        const b = await repos.boards.get(id);
+        if (!b || b.deleted_at) return null;
+        const next = markOpened(b, clock.now());
+        await repos.boards.put(next);
+        return next;
+      }),
+
+    deleteBoard: (id: BoardId, version: number) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const b = assertVersion(await repos.boards.get(id), version, 'Board');
+        const now = clock.now();
+        const next: Board = { ...b, deleted_at: now, version: b.version + 1 };
+        await repos.boards.put(next);
+        await audit(repos, acc.id, 'board.deleted', 'board', id, null, { deleted_at: now }, now);
+        return next;
+      }),
+
+    restoreBoard: (id: BoardId, version: number) =>
+      uow.run(async (repos) => {
+        const acc = await account(repos);
+        const b = assertVersion(await repos.boards.get(id), version, 'Board');
+        const now = clock.now();
+        // The project may have been deleted meanwhile; the board comes back without it.
+        const p = b.project_id ? await repos.projects.get(b.project_id) : undefined;
+        const next: Board = { ...b, deleted_at: null, project_id: p && !p.deleted_at ? b.project_id : null, version: b.version + 1 };
+        await repos.boards.put(next);
+        await audit(repos, acc.id, 'board.restored', 'board', id, { deleted_at: b.deleted_at }, null, now);
+        return next;
       }),
 
     // ---- tasks ---------------------------------------------------------------
@@ -436,6 +564,8 @@ export function createServices({ uow, clock, ids, defaultTimeZone }: ServiceDeps
         tasks: await repos.tasks.list(),
         events: await repos.events.list(),
         blocks: await repos.blocks.list(),
+        boards: await repos.boards.list(),
+        boardDocuments: await repos.boardDocuments.list(),
         audit: await repos.audit.list(),
       })),
 

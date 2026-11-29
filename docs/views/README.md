@@ -18,7 +18,7 @@
 | Overview | `/overview?view=next\|quadrant\|all` | [overview.md](./overview.md) | 三種 view 都能用；右欄 M2 區塊未做 |
 | Projects | `/projects`、`/projects/[id]` | [projects.md](./projects.md) | 建立、編輯、封存、刪除、進度都能用 |
 | Calendar | `/calendar` | [calendar.md](./calendar.md) | 週視圖、區塊、事件可用；事件不能編輯，沒有鍵盤操作 |
-| Workshop | `/workshop` | [workshop.md](./workshop.md) | 只有 scaffold |
+| Workshop | `/workshop`、`/workshop/[id]` | [workshop.md](./workshop.md) | Board 清單完成（清單／格狀、篩選、改名、複製、移到 Project、刪除）；畫布仍是 scaffold |
 | Analytics | `/analytics` | [analytics.md](./analytics.md) | 最小版指標可用 |
 | Settings | `/settings` | [settings.md](./settings.md) | 可用；Trash 只列 Task |
 

@@ -55,6 +55,7 @@ src/types/、src/utils/        實體型別（snake_case 欄位）、時區運�
 | Task | `listTasks`、`createTask`、`updateTask`、`changeStatus`、`reviewValue`、`deleteTask`、`restoreTask` |
 | 推薦 | `getRanking`（priority-v1） |
 | 排程 | `getSchedule(start, end)`、`createEvent`、`deleteEvent`、`planBlock`、`cancelBlocks`、`futureBlocksOf` |
+| Workshop | `listBoards`、`getBoard`、`createBoard`、`renameBoard`、`duplicateBoard`、`moveBoardToProject`、`markBoardOpened`、`deleteBoard`、`restoreBoard` |
 | Analytics | `getAnalytics(windowDays)` |
 | 資料 | `exportData`（`schema_version: 1`）、`clearAll` |
 
@@ -62,13 +63,13 @@ src/types/、src/utils/        實體型別（snake_case 欄位）、時區運�
 
 ### 2.3 Repository 與 UnitOfWork（`src/server/repositories/types.ts`）
 
-- `Repositories`：`accounts`、`projects`、`tasks`、`events`、`blocks`（`EntityRepo`：`get`／`list`／`put`／`delete`），以及 `statusChanges`、`snapshots`、`audit`（`AppendRepo`：`append`／`list`）。
+- `Repositories`：`accounts`、`projects`、`tasks`、`events`、`blocks`、`boards`、`boardDocuments`（`EntityRepo`：`get`／`list`／`put`／`delete`），以及 `statusChanges`、`snapshots`、`audit`（`AppendRepo`：`append`／`list`）。
 - `UnitOfWork.run(fn)`：`fn` 裡的寫入要嘛全部成功，要嘛全部不生效。`UnitOfWork.wipe()`：只給「Clear local data」使用。
 - `EntityRepo.delete` 只用在 30 天後的永久清除；一般刪除都是設定 `deleted_at` 後 `put`。
 
 ### 2.4 IndexedDB（`src/lib/local-db/index.ts`）
 
-- Dexie 資料庫 `press-on`，schema version 1，每個 table 的主鍵都是 `id`。
+- Dexie 資料庫 `press-on`，每個 table 的主鍵都是 `id`。Schema version 1 是原本 8 個 table；version 2（2026-11-29）新增 `boards`、`boardDocuments`。
 - `run` 的做法：先把 table 載入成記憶體副本，在副本上執行用例，最後在**一個** Dexie transaction 裡寫入有變動的資料列。這樣用例就不用遵守 Dexie「交易內不能 await 非 IndexedDB promise」的限制；用例 throw 時，副本直接丟掉。同一個分頁內的 run 依序執行。Guest 資料量小，所以可以這樣做。
 - 測試：`local-db.test.ts` 用 `fake-indexeddb`；services 的測試用 in-memory UnitOfWork。
 

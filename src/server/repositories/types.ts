@@ -5,6 +5,8 @@
 import type {
   Account,
   AuditLogEntry,
+  Board,
+  BoardDocument,
   CalendarEvent,
   Instant,
   Project,
@@ -42,6 +44,8 @@ export interface Repositories {
   tasks: EntityRepo<Task>;
   events: EntityRepo<CalendarEvent>;
   blocks: EntityRepo<ScheduledBlock>;
+  boards: EntityRepo<Board>;
+  boardDocuments: EntityRepo<BoardDocument>;
   statusChanges: AppendRepo<TaskStatusChange>;
   snapshots: AppendRepo<RecommendationSnapshot>;
   audit: AppendRepo<AuditLogEntry>;

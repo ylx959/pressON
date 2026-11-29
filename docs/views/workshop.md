@@ -8,7 +8,7 @@
 
 Miro 式白板：在無限畫布上整理想法，之後和 Project 成員即時共同編輯。進入 Workshop 時先看到自己所有的 Board，可以篩選、切換清單或格狀顯示，再點進某一張 Board。
 
-**目前狀態**：只有畫布的 scaffold（固定一張 "Untitled board"，沒有任何物件功能）。Board 清單與 Board 資料都還沒做。
+**目前狀態（2026-11-29）**：Board 清單與 Board 資料已完成（只存在本機的 Private Board）；畫布仍是 scaffold，沒有物件功能，也還不會產生縮圖。
 
 ## 資料：Board
 
@@ -190,28 +190,37 @@ People with access
 
 | 元件 | 內容 | 狀態記號 |
 | --- | --- | --- |
-| TopBar | `Workshop › {board title}`；標題可以點擊改名；右側 `Share`（目前只跳 Toast "Sharing arrives with team accounts."） | ◐ 標題固定為 "Untitled board"，不能改名 |
-| 返回 | breadcrumb 的 "Workshop" 可以點，回到清單並保留原本的篩選 | ☐ |
+| TopBar | `Workshop › {board title}`；標題可以點擊改名（新建時自動進入改名）；右側 `Share`（目前只跳 Toast "Sharing arrives with team accounts."） | ✅ |
+| 返回 | breadcrumb 的 "Workshop" 可以點，回到清單並保留原本的篩選（存在 sessionStorage） | ✅ |
 | 畫布 | 全幅點狀背景，點距隨縮放變化 | ✅ scaffold |
 | 工具列 | 左側直排：Select (V)、Sticky note (S)、Text (T)、Shape (R)、Connector (L)、Image (I)、Frame (F)、Comment (C)，以及 Undo／Redo；選了工具目前只跳 "Board editing is coming soon." | ✅ scaffold |
 | 縮放控制 | `−`／百分比（點擊重設）／`+`，固定刻度 | ✅ scaffold |
 | 空白提示 | 畫布中央的說明卡 | ✅ scaffold |
-| 找不到 | "This board doesn't exist." ／ "It may have been deleted." ＋ `Back to boards` | ☐ |
+| 找不到 | "This board doesn't exist." ／ "It may have been deleted." ＋ `Back to boards` | ✅ |
+
+## 實作說明（2026-11-29）
+
+- 程式：`src/server/domain/board.ts`（純規則）、services 的 `listBoards`、`getBoard`、`createBoard`、`renameBoard`、`duplicateBoard`、`moveBoardToProject`、`markBoardOpened`、`deleteBoard`、`restoreBoard`；`src/features/workshop/boards.ts`（URL 狀態、篩選、排序、相對時間）；`src/components/workshop/BoardItem.tsx`、`BoardMenu.tsx`、`BoardBits.tsx`、`MoveBoardDialog.tsx`；`src/views/workshop.tsx`（`Workshop`、`WorkshopBoard`）。
+- IndexedDB schema 升到 version 2，新增 `boards`、`boardDocuments` 兩個 table（只加 table，舊資料不用轉換）。
+- 打開 Board 只更新 `last_opened_at`，不算編輯、不寫 audit。刪除 Project 時，所屬 Board 會解除連結並保留。
+- 版面細節：清單模式所有列共用同一組欄寬（`BOARD_ROW_GRID`），上方有 Name／Access／Project／Last edited 欄位標題；格狀卡片裡嵌一個 6px 圓角的縮圖框；項目進場依序上移 4px 淡入（`animate-rise`，每項延遲 30ms，最多 8 項）；按下時縮到 99.5%。空狀態左文右圖，不置中。
+- 鍵盤：聚焦在 Board 標題上按 `F2` 改名，按 `Delete` 會打開選單並直接展開刪除按鈕（仍要再按一次才刪除）。
+- 尚未做：縮圖產生（要等畫布的技術決策）。
 
 ## 待辦
 
 ### Board 清單（先做）
 
-- [ ] **MVP** 型別與儲存：`Board` 型別、`boards` 與 `board_documents` table（Dexie schema 升到 version 2）、repository 介面、in-memory 版本。
-- [ ] **MVP** Services：`listBoards`、`createBoard`、`renameBoard`、`duplicateBoard`、`moveBoardToProject`、`deleteBoard`、`restoreBoard`、`markBoardOpened`，含版本檢查與 audit；`purgeExpired` 一併清除 Board；`exportData` 加入 boards。
-- [ ] **MVP** 路由：`/workshop` 改成清單，畫布搬到 `/workshop/[id]`。
-- [ ] **MVP** 清單模式的長條圓角區塊（含所屬 Project）、格狀模式的縮圖卡，以及兩者的切換（URL＋localStorage）。
-- [ ] **MVP** 時間（最後編輯）、排序、搜尋的篩選，全部寫進 URL；`Clear filters`。可見度篩選登入後才顯示。
-- [ ] **MVP** `⋯` 選單：Open、Rename（就地編輯）、Duplicate、Move to project、Delete（`DeleteButton`＋Undo）。
-- [ ] **MVP** Settings › Trash 列出已刪除的 Board，可以還原。
-- [ ] **MVP** 空狀態、篩選無結果、載入骨架、錯誤與 Reload。
-- [ ] **MVP** 畫布頁讀取 Board 標題、可改名、找不到時的空狀態。
-- [ ] **MVP** 測試：services 單元測試（改名驗證、軟刪除、複製）、E2E（建立 → 改名 → 切換格狀 → 篩選 → 刪除再 Undo）。
+- [x] **MVP** 型別與儲存：`Board` 型別、`boards` 與 `board_documents` table（Dexie schema 升到 version 2）、repository 介面、in-memory 版本。
+- [x] **MVP** Services：`listBoards`、`createBoard`、`renameBoard`、`duplicateBoard`、`moveBoardToProject`、`deleteBoard`、`restoreBoard`、`markBoardOpened`，含版本檢查與 audit；`purgeExpired` 一併清除 Board；`exportData` 加入 boards。
+- [x] **MVP** 路由：`/workshop` 改成清單，畫布搬到 `/workshop/[id]`。
+- [x] **MVP** 清單模式的長條圓角區塊（含所屬 Project）、格狀模式的縮圖卡，以及兩者的切換（URL＋localStorage）。
+- [x] **MVP** 時間（最後編輯）、排序、搜尋的篩選，全部寫進 URL；`Clear filters`。可見度篩選登入後才顯示。
+- [x] **MVP** `⋯` 選單：Open、Rename（就地編輯）、Duplicate、Move to project、Delete（`DeleteButton`＋Undo）。
+- [x] **MVP** Settings › Trash 列出已刪除的 Board，可以還原。
+- [x] **MVP** 空狀態、篩選無結果、載入骨架、錯誤與 Reload。
+- [x] **MVP** 畫布頁讀取 Board 標題、可改名、找不到時的空狀態。
+- [x] **MVP** 測試：services 單元測試（改名驗證、軟刪除、複製）、E2E（建立 → 改名 → 切換格狀 → 篩選 → 刪除再 Undo）。
 
 ### Board 畫布
 

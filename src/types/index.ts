@@ -15,6 +15,7 @@ export type ProjectId = string;
 export type TaskId = string;
 export type CalendarEventId = string;
 export type ScheduledBlockId = string;
+export type BoardId = string;
 
 export const QUADRANTS = [
   'important_urgent',
@@ -124,6 +125,36 @@ export interface ScheduledBlock {
   updated_at: Instant;
 }
 
+export type BoardScope = 'individual' | 'team';
+
+/** Workshop board metadata (spec §13.2). Content lives separately in BoardDocument. */
+export interface Board {
+  id: BoardId;
+  title: string;
+  /** `individual` shows as "Private"; guests can only create individual boards. */
+  scope: BoardScope;
+  project_id: ProjectId | null;
+  created_by: AccountId;
+  created_at: Instant;
+  /** Changes when the board's content or metadata changes ("last edited"). */
+  updated_at: Instant;
+  last_opened_at: Instant | null;
+  /** PNG/WebP data URL of the board's content; null until the canvas renders one. */
+  thumbnail: string | null;
+  sync_room_id: string | null;
+  version: number;
+  archived_at: Instant | null;
+  deleted_at: Instant | null;
+}
+
+/** Board content, stored apart from metadata so the board list never loads it. `id` = board id. */
+export interface BoardDocument {
+  id: BoardId;
+  /** Shape depends on the canvas engine (not decided yet); empty boards store an empty list. */
+  content: { format: 'press-on-board@0'; objects: unknown[] };
+  updated_at: Instant;
+}
+
 export type AuditEventType =
   | 'task.created'
   | 'task.updated'
@@ -136,6 +167,12 @@ export type AuditEventType =
   | 'project.updated'
   | 'project.archived'
   | 'project.deleted'
+  | 'board.created'
+  | 'board.renamed'
+  | 'board.duplicated'
+  | 'board.moved'
+  | 'board.deleted'
+  | 'board.restored'
   | 'calendar_event.created'
   | 'calendar_event.deleted'
   | 'scheduled_block.created'
@@ -148,7 +185,7 @@ export interface AuditLogEntry {
   id: string;
   event_type: AuditEventType;
   actor_account_id: AccountId;
-  target_type: 'task' | 'project' | 'calendar_event' | 'scheduled_block' | 'account' | 'recommendation';
+  target_type: 'task' | 'project' | 'board' | 'calendar_event' | 'scheduled_block' | 'account' | 'recommendation';
   target_id: string;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;

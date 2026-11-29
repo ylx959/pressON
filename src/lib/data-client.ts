@@ -4,10 +4,10 @@
  * for a client that calls src/app/api/* — UI code does not change.
  */
 import { createLocalUnitOfWork } from '@/lib/local-db';
-import { createServices, type ProjectWithProgress, type Services, type TaskWithProject } from '@/server/services';
+import { createServices, type BoardWithProject, type ProjectWithProgress, type Services, type TaskWithProject } from '@/server/services';
 import { detectTimeZone } from '@/utils/time';
 
-export type { ProjectWithProgress, Services, TaskWithProject };
+export type { BoardWithProject, ProjectWithProgress, Services, TaskWithProject };
 
 /** UUIDv7: 48-bit ms timestamp + random bits; sortable by creation time. */
 export function uuidv7(): string {
@@ -22,7 +22,7 @@ export function uuidv7(): string {
 }
 
 const CHANNEL = 'press-on:data';
-const READS = new Set<keyof Services>(['getAccount', 'listProjects', 'getProject', 'listTasks', 'getRanking', 'getSchedule', 'futureBlocksOf', 'getAnalytics', 'exportData']);
+const READS = new Set<keyof Services>(['getAccount', 'listProjects', 'getProject', 'listTasks', 'getRanking', 'getSchedule', 'futureBlocksOf', 'getAnalytics', 'exportData', 'listBoards', 'getBoard']);
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
