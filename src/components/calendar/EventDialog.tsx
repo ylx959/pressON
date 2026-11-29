@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/global/Button';
+import { DeleteButton } from '@/components/global/DeleteButton';
 import { Dialog } from '@/components/global/Dialog';
 import { Field, TextArea, TextInput } from '@/components/global/Field';
 import { formatDateTime } from '@/features/tasks/format';
@@ -50,9 +51,7 @@ export function EventDialog({
         title={event.title}
         footer={
           <>
-            <Button variant="ghost" className="mr-auto text-danger-fg" onClick={remove}>
-              Delete event
-            </Button>
+            <DeleteButton label="Delete event" onConfirm={remove} className="mr-auto" />
             <Button onClick={onClose}>Close</Button>
           </>
         }

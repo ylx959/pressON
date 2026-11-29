@@ -55,3 +55,35 @@ test('projects can be created and hold tasks', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Launch' })).toBeVisible();
   await expect(page.getByText('No tasks in this project yet.')).toBeVisible();
 });
+
+test('deleting takes two clicks: the trash icon, then Delete', async ({ page }) => {
+  await page.goto('/overview');
+  await expect(page.getByText('No tasks yet.')).toBeVisible();
+  await page.keyboard.press('n');
+  const dialog = page.getByRole('dialog', { name: 'New task' });
+  await dialog.getByLabel('Title').fill('Throwaway task');
+  await dialog.getByText('Important · Urgent', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add task' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto('/overview?view=all');
+  await page.getByText('Throwaway task').click();
+  const editor = page.getByRole('dialog', { name: 'Edit task' });
+
+  // First click only expands the trash icon into a Delete button.
+  await editor.getByRole('button', { name: 'Delete task' }).click();
+  const confirm = editor.getByRole('button', { name: /Delete task — click again to confirm/ });
+  await expect(confirm).toContainText('Delete');
+  await expect(editor).toBeVisible();
+
+  // Esc folds it back without closing the editor.
+  await page.keyboard.press('Escape');
+  await expect(editor.getByRole('button', { name: 'Delete task', exact: true })).toBeVisible();
+  await expect(editor).toBeVisible();
+
+  // Second click deletes.
+  await editor.getByRole('button', { name: 'Delete task', exact: true }).click();
+  await confirm.click();
+  await expect(page.getByText('Moved to trash.')).toBeVisible();
+  await expect(editor).toBeHidden();
+});

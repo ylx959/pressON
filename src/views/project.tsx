@@ -1,13 +1,13 @@
 'use client';
 
-import { Archive, ArchiveRestore, FolderKanban, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, FolderKanban, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/global/Button';
 import { Chip } from '@/components/global/Chip';
-import { Dialog } from '@/components/global/Dialog';
+import { DeleteButton } from '@/components/global/DeleteButton';
 import { EmptyState, Spinner } from '@/components/global/EmptyState';
 import { useTaskEditor } from '@/components/global/TaskEditor';
 import { TaskRow } from '@/components/global/TaskRow';
@@ -168,7 +168,6 @@ export function ProjectDetail({ id }: { id: string }) {
 function ProjectActions({ project }: { project: ProjectWithProgress }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const archive = async () => {
     try {
@@ -198,30 +197,8 @@ function ProjectActions({ project }: { project: ProjectWithProgress }) {
         {project.archived_at ? <ArchiveRestore strokeWidth={1.5} /> : <Archive strokeWidth={1.5} />}
         {project.archived_at ? 'Unarchive' : 'Archive'}
       </Button>
-      <Button variant="ghost" className="text-danger-fg" onClick={() => setConfirmDelete(true)}>
-        <Trash2 strokeWidth={1.5} /> Delete
-      </Button>
+      <DeleteButton label="Delete project" onConfirm={remove} />
       {editing && <ProjectForm project={project} onClose={() => setEditing(false)} />}
-      {confirmDelete && (
-        <Dialog
-          open
-          role="alertdialog"
-          title="Delete this project?"
-          onClose={() => setConfirmDelete(false)}
-          footer={
-            <>
-              <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
-              <Button variant="danger" onClick={remove}>
-                Delete project
-              </Button>
-            </>
-          }
-        >
-          <p className="text-body-sm font-normal text-text-secondary">
-            “{project.name}” will be removed. Its {project.progress.total} tasks stay in your task list without a project.
-          </p>
-        </Dialog>
-      )}
     </>
   );
 }

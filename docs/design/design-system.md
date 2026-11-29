@@ -207,7 +207,7 @@ Savee 的規則：字越大負字距越多（16px −1%、24px −3%、36px −5
 | `--radius-lg` | 8px | `rounded-lg` | 事件卡、Task 卡、選單、Popover、Tooltip、Toast、Logo 方塊 |
 | `--radius-xl` | 12px | `rounded-xl` | Dialog、右側 Sheet、Overview 區塊卡、Analytics 區塊（**全系統上限**） |
 | `--radius-2xl` | 14px | `rounded-2xl` | 不再使用（原本只給外框卡片）。不得新增用途 |
-| `--radius-full` | 9999px | `rounded-full` | **只限** Avatar、狀態圓點、未讀點、計數 badge |
+| `--radius-full` | 9999px | `rounded-full` | **只限** 狀態圓點、未讀點、計數 badge（Avatar 改為圓角方形，見 §12.11） |
 
 巢狀規則：內層圓角不大於外層。
 
@@ -257,7 +257,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 | `--ease-spring` | `cubic-bezier(0.3, 2, 0.5, 1)` | 只給完成勾選的彈跳 |
 | `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | 離場，時長為進場的 70% |
 
-- 只動 `transform` 與 `opacity`。Sidebar 收合是唯一例外（`grid-template-columns`，200ms）。
+- 只動 `transform` 與 `opacity`。Sidebar 收合是唯一例外（`width`，200ms；拖曳中不加過渡）。
 - 按壓回饋：按鈕 `translateY(1px)`，事件卡 `scale(0.99)`。
 - hover 以顏色變化為主（Savee）：文字從次要灰變主色、環線從 10% 變 18%；主要按鈕 hover 降為 82% 不透明度，不換色。
 - 沒有任何持續循環的動畫。目前時間線每 60 秒更新位置一次，不做過場。
@@ -280,7 +280,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 | E8 | 滑動指示器 | Overview 的「建議順序｜四象限｜全部任務」切換、排程建立對話框的「任務｜事件」切換、Task 表單的截止日「無／指定時間／全天」 | 點擊 | 指示器 200ms `--ease-out` 位移 | [Segmented Control](https://21st.dev/@ddoemonn/components/segmented-control.md)、[Sliding Tabs](https://21st.dev/@ruixen.ui/components/sliding-tabs.md) | 6px 圓角，白色指示器在 `--surface-subtle` 軌道上。用 CSS transform 實作即可。 |
 | E9 | 骨架載入 | 所有資料區塊載入中 | 請求超過 300ms 才顯示 | 1.6s 透明度呼吸（0.55 ↔ 1）| [Skeleton with card](https://21st.dev/@mynaui/components/skeleton/with-card.md)、[Skeleton table](https://21st.dev/@uiable/components/uiable-skeleton-table.md) | 骨架形狀照實際版面（行事曆骨架是格線 + 灰色卡片佔位）。不用掃光 shimmer。reduced-motion 停在 0.7。 |
 | E10 | 空狀態結構 | 所有空狀態 | — | 無動畫 | — | `EmptyState` 元件，左對齊；圖示用放大的象限格或 Lucide icon，不放插畫。 |
-| E11 | 側欄自動窄欄 | Sidebar | 視窗寬度小於 1180px（MVP 不提供手動收合與 `[` 快捷鍵）| 200ms `--ease-out` | — | 已實作：`max-[1179px]` 時寬 68px、文字改為 sr-only＋`title`；不做 hover 展開預覽（會遮住行事曆）。 |
+| E11 | 側欄收合與拉寬 | Sidebar | 點 `PanelLeft` 按鈕或拖曳右緣；沒有偏好時，視窗小於 1180px 預設收合（不提供 `[` 快捷鍵）| 200ms `--ease-out` | — | 已實作：見 §12.2；不做 hover 展開預覽（會遮住行事曆）。 |
 | E12 | 可排序表格 | Project 內任務列表（Phase 3）、未來的全部任務清單 | 點欄頭 | 無動畫，排序箭頭 icon 切換 | [Origin UI Table](https://21st.dev/@originui/components/table/resizable-and-sortable-columns-made-with-tan-stack-table.md)、[Data Grid Table](https://21st.dev/@sean0205/components/data-grid-table/row-selection-table.md) | 移除斑馬紋；列高 40px；hairline 分隔線；象限欄用象限格 + 短標籤。  **MVP 延後。** |
 | E13 | 拖曳調整數值 | Task Drawer「預估時間」欄位 | 在欄位標籤上左右拖曳 | 即時 | [Scrub Field](https://reactbits.dev/micro/scrub-field) | 以 15 分鐘為一格；同時保留可直接輸入與方向鍵（±15）；觸控裝置停用拖曳。屬次要增強，可延到 Phase 1 之後。  **MVP 延後。** |
 | E14 | 月曆 | Task 表單與排程對話框的日期選擇器（Overview 小月曆不做）| — | — | — | 目前用原生 `<input type="date">`。自建月曆時：今天＝黑底白字 6px；選取日＝黑框；有到期 Task 的日期下方 4px 圓點。 |
@@ -328,10 +328,13 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ### 12.2 Sidebar（`Sidebar.tsx`）
 
-- 寬 232（`--sidebar-w`），底色為 `--surface-sidebar` 霧面，右緣 1px hairline。內距：上 20、左右 14、下 16。
+- 預設寬 232（`--sidebar-w`），可拖曳右緣調整為 200–360；底色為 `--surface-sidebar` 霧面，右緣 1px hairline。內距：上 20、左右 14、下 16。
+- **收合**：品牌列右側的 `PanelLeft` 按鈕（32×32，`--icon-muted`，沒有箭頭）把 Sidebar 收成 68px icon 窄欄；窄欄最底下用同一個按鈕展開。`aria-expanded` 標示狀態。寬度變化 200ms `--ease-out`，減少動態時直接切換。
+- **拉寬**：右緣 6px 的透明把手（`role="separator"`，`cursor-col-resize`），hover 或拖曳時顯示 `--border-strong` 細線、鍵盤聚焦時顯示 2px `--brand` 線。拖到 160 以下直接收成窄欄；雙擊回到 232；鍵盤 ←／→ 每次 16px，`Enter` 切換收合。
+- 寬度與收合狀態存在 localStorage（`press-on:sidebar`），並在分頁之間同步；沒有存過時，視窗小於 1180px 預設收合。
 - 由上到下：品牌列（32px 黑色 Logo 方塊＋"Press On"，下距 28）→ "Main menu" 標題 → 主選單 → 自動撐開的空白 → Settings → "Account" 標題 → Account。
 - 主選單順序：Overview、Projects、Calendar、Workshop、Analytics；之後新增的一級功能插在 Analytics 與 Settings 之間。
-- Account：34px 圓形 Avatar（conic 粉彩漸層底＋`display_name` 首字，預設 "G"）、名稱 13px 600（預設 "Guest"）、第二行 12px "Saved on this device only"。點擊導向 Settings。
+- Account 卡（`AccountSwitcher.tsx`）：`white/55` 霧面底＋`--ring-hairline`、8px 圓角、內距 8；左 36px **圓角方形** Avatar（8px），中間名稱 13px 600 與第二行 12px（Guest 為 "Saved on this device only"，登入後為 email），右側 `chevron-down`（開啟時轉 180°）。點擊往上彈出切換選單："Accounts" 標題 → 這台裝置用過的帳號（目前帳號打勾）→ 分隔線 → `Add account`（登入上線前只跳 Toast）→ `Settings`。`Esc` 或點外面關閉。收合窄欄時只顯示方形 Avatar，選單往右彈出。
 - 分組標題：12px、`--text-secondary-on-subtle`，下距 8。
 
 ### 12.3 NavItem
@@ -339,7 +342,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 - 高 32，左右內距 12，icon 與文字間距 10，13px 500，未選中時為 `--text-secondary-on-subtle`。
 - hover：背景 `rgb(255 255 255 / .55)`，文字變主色。
 - 選中（`aria-current="page"`）：`--surface-nav-active` 白底、6px 圓角、`--ring-hairline`，文字變主色。
-- 窄欄模式（< 1180px）：寬 68，只留 icon；文字改為 sr-only，並用 `title` 提示。MVP 不顯示計數 badge 與 keycap。
+- 窄欄模式（收合時）：寬 68，只留 icon；文字改為 sr-only，並用 `title` 提示。MVP 不顯示計數 badge 與 keycap。
 
 ### 12.4 TopBar 與 PageHeader（`TopBar.tsx`）
 
@@ -376,6 +379,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 | danger | 白底、`--danger-fg` 字、1px `--danger-icon` 25% 框 | 「移到垃圾桶」 |
 
 - 大尺寸（表單底部）：高 40。
+- **刪除**（`DeleteButton`）：所有刪除都用同一個元件。平常是 32px 高的垃圾桶 icon（`trash-2`，`--icon-muted`，hover 變 `--danger-fg`）；按一下就地展開成 danger 樣式的 `Delete`（寬度 140ms 展開），再按一下才執行。失去焦點或 `Esc` 收回；在 Dialog 裡按 `Esc` 只收回按鈕，不會關掉 Dialog。取代原本刪除前的確認對話框。
 - 載入中：文字保留、左側 icon 換成 14px spinner，`aria-busy="true"`，寬度不變。
 
 ### 12.8 Badge
@@ -409,9 +413,9 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ### 12.11 Avatar
 
-- 尺寸 24／28／34。`rounded-full`。
+- 圓角方形（使用者指定，2026-11-29）：36px 用 8px 圓角（`rounded-lg`），24px 用 6px（`rounded-md`）。
 - 有圖片：`object-fit: cover`，1px 6% 黑內框。
-- Guest 或無圖片：conic 粉彩漸層 + 姓名首字（13px 600 `--po-neutral-800`）。
+- Guest 或無圖片：conic 粉彩漸層＋名稱首字（600 字重，主色）。
 
 ### 12.12 空狀態
 

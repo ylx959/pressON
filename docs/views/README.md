@@ -31,7 +31,7 @@
 | 功能 | 規則 | 狀態記號 |
 | --- | --- | --- |
 | 全幅版面 | Sidebar 從頂到底、主區填滿視窗；沒有外框卡片（design-system.md §12.1） | ✅ |
-| Sidebar | 232px；小於 1180px 自動變成 68px 只顯示 icon；選中項為白底 6px 加 hairline；底部是 Guest 頭像（取名字縮寫）與 "Saved on this device only" | ✅ |
+| Sidebar | 預設 232px，可拖曳右緣調整為 200–360px（雙擊重設、鍵盤 ←／→）；`PanelLeft` 按鈕收成 68px icon 窄欄並可再展開；狀態存在 localStorage，沒有偏好時小於 1180px 預設收合；選中項為白底 6px 加 hairline；底部是 Account 卡（圓角方形頭像、名稱、"Saved on this device only"、⌄），點開是帳號切換選單 | ✅ |
 | TopBar | 高 56、底部 hairline；breadcrumb `Guest › 頁名`；右側放頁面主要動作 | ✅ |
 | PageHeader | `text-display` 標題、meta 列、右側控制項 | ✅ |
 | 最小寬度 | 1024px，更窄時出現橫向捲動 | ✅ |
@@ -63,6 +63,7 @@ Overview › All tasks 與 Project 詳情共用的清單列，詳見各頁文件
 
 - 載入：300ms 內完成就不顯示載入狀態；超過才顯示骨架，形狀照實際版面。**目前全部頁面都直接顯示 Spinner。**
 - 錯誤：在區塊內顯示，說明哪裡失敗、下一步怎麼做，並提供 `Reload`。
+- 刪除按鈕：一律用 `DeleteButton`（`src/components/global/DeleteButton.tsx`）。平常只顯示垃圾桶 icon，按一下展開成紅色 `Delete`，再按一下才刪除；失去焦點或按 `Esc` 會收回。不再另外跳確認對話框。例外是 Settings 的「Clear local data」，它是永久清除，維持兩步驟對話框（gate-0 §10.1）。
 - 軟刪除：一律「立即執行＋Undo Toast」，之後可以從 Settings › Trash 還原，30 天後自動清除。
 - 確認：只用在系統提出的變更、衝突與不可逆操作；使用者在表單裡自己做的選擇不再確認（包括改象限）。
 - 文案：英文。空狀態、錯誤、Toast 用完整句子加句號；按鈕、標籤、標題不加句號。
@@ -75,6 +76,7 @@ Overview › All tasks 與 Project 詳情共用的清單列，詳見各頁文件
 - [ ] **MVP** 全部頁面的載入改為延遲 300ms 的骨架；錯誤加 `Reload`。
 - [ ] **MVP** TaskEditor：`available_from` 欄位、未儲存確認、版本衝突提示列、估時 chip、M2 排程摘要。
 - [ ] **MVP** E2E 與無障礙：補上推薦、排程、清除資料、版本衝突的 Playwright 情境（目前只有 `e2e/smoke.spec.ts`）。
+- [ ] **後續** 帳號切換：記住這台裝置登入過的帳號，從 Sidebar 的 Account 選單快速切換；`Add account` 改成真的登入流程（目前只跳 Toast，清單只有 Guest）。
 - [ ] **後續** 命令面板 `⌘K`、快捷鍵說明、`?task=` deep link。
 - [ ] **後續** 手機與平板版、暗色模式、正式 Logo、行銷頁（`/`）。
 - [ ] **後續** Messages 頁（spec §14）。

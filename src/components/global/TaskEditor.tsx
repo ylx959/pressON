@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/global/Button';
+import { DeleteButton } from '@/components/global/DeleteButton';
 import { Dialog } from '@/components/global/Dialog';
 import { Field, Select, TextArea, TextInput } from '@/components/global/Field';
 import { QUADRANT_LABEL, QUADRANT_TONE, QuadrantMark } from '@/components/global/QuadrantMark';
@@ -177,9 +178,7 @@ function TaskFormBody({ initial, defaultProjectId, onClose, onCompleted, tz }: T
       footer={
         <>
           {task && (
-            <Button variant="ghost" className="mr-auto text-danger-fg" onClick={remove}>
-              Delete
-            </Button>
+            <DeleteButton label="Delete task" onConfirm={remove} className="mr-auto" />
           )}
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" type="submit" form="task-form" disabled={busy}>
