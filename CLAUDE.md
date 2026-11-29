@@ -4,32 +4,51 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Press On is a Web App (planning stage) that applies the Eisenhower matrix (四象限) plus deadlines to tell users "what is most worth doing now", growing into projects and team collaboration. **There is no application code, build system, or test setup yet** — the tech stack is still undecided. Update this file with real commands once a stack is scaffolded.
+Press On is a web app that applies the Eisenhower matrix plus deadlines to tell users "what is most worth doing now", growing into projects and team collaboration. Current build: a **no-login Guest MVP** — all data in browser IndexedDB behind ports, so a real backend/auth can replace storage without touching domain logic or UI.
 
-Product docs are written in Traditional Chinese; keep new docs in Traditional Chinese.
+- **UI language is English** (user decision, overrides earlier zh-TW decisions). Strings live in `apps/web/src/i18n/en.ts`. Docs (spec, plans, design, decisions) stay in Traditional Chinese.
+- **Implement directly in the main session** — the user asked not to delegate to subagents.
 
-## Source of truth
+## Commands
 
-- `docs/spec/press-on-product-spec.md` — confirmed product decisions. Do not silently contradict it; propose changes in a separate review doc and flag items that need a product (CEO) decision. Section 8 lists what is still undefined.
-- `docs/spec/spec-review-*.md` — spec review notes (proposals, not yet accepted).
-- `docs/plans/YYYY-MM-DD-<topic>.md` — implementation plans with tasks tagged by owning role.
-- `docs/design/` — design system, tokens (`tokens.css`), page specs, static mockups.
+pnpm workspace, Node ≥ 24 (`.nvmrc`). Run from the repo root.
 
-## Architectural rules from the spec (apply to any code written)
+```sh
+pnpm install
+pnpm dev                 # Next dev server → http://localhost:3000 (/ redirects to /app/overview)
+pnpm build
+pnpm typecheck           # tsc in every package
+pnpm lint                # ESLint, --max-warnings=0
+pnpm lint:deps           # dependency-cruiser layer rules
+pnpm test                # Vitest in every package
+pnpm --filter @press-on/domain test -- time   # single package / test-name pattern
+pnpm e2e                 # Playwright (builds + starts on :3100; needs `pnpm --filter @press-on/web exec playwright install chromium` once)
+docker compose up --build web                 # prod image → :3000 (Dockerfile = Next standalone); not yet verified
+```
 
-- Core domain logic (Task, quadrants, recommendation ranking, Project, Schedule, etc.) is owned in-house; all external managed services (auth, DB, storage, email, realtime) are accessed only through Adapter/Service interfaces — the domain must not depend on vendor data shapes.
-- Authorization is enforced server-side; hiding UI is never authorization. Project is the permission boundary for `Team` content (roles Owner/Editor/Viewer); `Individual` content is visible only to its creator.
-- Times stored in UTC, displayed in the account's timezone. Immutable IDs; `created_at`/`updated_at`/`created_by`; `active`/`archived`; 30-day soft delete; listed changes go to an Audit Log; ordinary updates use version checks.
-- `Task` (has quadrant + completion) and `CalendarEvent` (fixed time block, no quadrant) are distinct types; scheduling a Task does not duplicate it. The system never changes a Task's quadrant on its own — it asks, and logs the change.
+## Architecture
 
-## Current direction
+Layering is enforced by `tooling/dependency-cruiser.cjs` and ESLint — run `pnpm lint:deps && pnpm lint` after touching imports.
 
-- **Architecture first:** `docs/architecture/architecture.md` must be written and approved before any product code is written. Approval = the `ceo` agent's review: once `ceo` approves plans/architecture/design, implementation starts directly without waiting for the user (the user still sees the CEO's summary).
+- `packages/domain` — pure TS: Task state machine, priority-v1 ranking, time/zone math, schedule conflicts. No clock, randomness, browser APIs, or React (`Date.now`, `new Date()`, `Math.random`, `window`, `crypto` are lint errors). Time and IDs are injected.
+- `packages/application` — use cases; defines the two seams: `PressOnClient` (UI ↔ app) and `Repositories`/`UnitOfWork` (use cases ↔ storage).
+- `packages/adapter-local` — Dexie/IndexedDB implementation of the storage seam.
+- `packages/design-tokens/tokens.css` — the **only** copy of design tokens; web imports `@press-on/design-tokens/tokens.css` and maps them in `globals.css` `@theme inline`. Never copy it into `apps/web`.
+- `apps/web` — Next.js App Router. Talks to data only via `PressOnClient`; only `src/composition/` may import adapters. App routes live under `/app/...`; `/` is reserved for a future marketing page (temporary redirect in `next.config.ts`).
+- Future backend: TypeScript `apps/api` in this monorepo reusing domain + application (user decision); not part of the Guest MVP.
 
-- First build is a **no-login Guest MVP**: data in browser storage behind a Repository interface so a real backend/auth can replace it without touching domain logic.
-- Visual style: Miro-like minimalism closely following the user's reference (white rounded panels, frosted sidebar, black pill buttons, pastel category cards, thin-line icons). Corners are **subtle**, matching the user's `~/Developer/Resite/web` project: ~6px controls (buttons, chips, inputs, nav items), ~8px cards/menus, ~12px panels/modals; fully round only for avatars, status dots and count badges — no pill-shaped buttons.
-- A marketing/landing page is planned for later, **not now**; keep `/` free for it (app under `/app/...`).
+## Source of truth (priority order)
 
-## Agent team
+spec (`docs/spec/press-on-product-spec.md`, incl. §20.0 Phase 0 guest exemptions) > `docs/decisions/2026-11-28-gate-0.md` (§11 = user decisions) > `docs/plans/2026-11-28-guest-mvp.md` (scope/behaviour/data, task list with test cases) > `docs/design/` (visuals/copy). `docs/architecture/architecture.md` has full type signatures; `docs/GLOSSARY.md` has domain terms.
 
-Project subagents live in `.claude/agents/`: `ceo` (scope/priorities/decisions), `planner` (spec → plans, domain model), `frontend-designer` (design system, design review), `frontend-engineer`, `backend-engineer`, `executer` (carries out approved plans with verification). Subagents cannot spawn other subagents, so the main session dispatches plan tasks to each role.
+## Rules that are easy to get wrong
+
+- Persisted times are UTC ISO strings with ms + `Z`; display in the account timezone. All-day due date = next local midnight (exclusive).
+- IDs are UUIDv7; every mutable entity has `version` (optimistic lock → `VERSION_CONFLICT`); 30-day soft delete via `deleted_at`; audit entries are written in the same transaction as the change. Only "clear local data" bypasses soft delete/audit.
+- The system never changes a Task's quadrant or moves/cancels scheduled blocks without user confirmation. No drag-and-drop in the MVP; only shortcut is `N`.
+- Status buttons come from `allowedActions`; `not_started → completed` is allowed.
+- No `@dnd-kit`, `motion`, Turborepo/Nx, or global store. UI deps: shadcn/ui (Radix), `lucide-react`, `sonner`, `react-day-picker`.
+
+## Visual style
+
+Miro-like minimalism + the user's reference image (structure) + savee.com (material): pure-neutral grays, black only for "now" and primary actions, electric blue `#3E46FF` only for focus/links/selection, pastel colors only on content (quadrants), 1px inset rings instead of shadows. **Subtle corners** like the user's `~/Developer/Resite/web`: 6px controls, 8px cards/menus, 12px panels/modals, 14px app frame only; fully round only for avatars, dots, count badges — no pill buttons. Specs: `docs/design/design-system.md` (§15 = Tailwind token mapping), `docs/design/pages.md`.

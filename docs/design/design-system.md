@@ -1,7 +1,7 @@
 # Press On 設計系統 v1
 
-> 狀態：v1 草案（2026-11-28）。適用範圍：Guest 版 Web App（Next.js + Tailwind CSS + shadcn/ui）。
-> Token 唯一來源：[`tokens.css`](./tokens.css)。頁面規格：[`pages.md`](./pages.md)。風格比對：[`mockup-schedule.html`](./mockup-schedule.html)（直接用瀏覽器開啟）。
+> 狀態：v1，Gate 0 有條件通過（2026-11-28，見 `docs/decisions/2026-11-28-gate-0.md`）；範圍與行為以計畫與 Gate 0 為準，本文件管外觀與文案。適用範圍：Guest 版 Web App（Next.js + Tailwind CSS + shadcn/ui）。
+> Token 唯一來源：[`packages/design-tokens/tokens.css`](../../packages/design-tokens/tokens.css)。頁面規格：[`pages.md`](./pages.md)。風格比對：[`mockup-schedule.html`](./mockup-schedule.html)（直接用瀏覽器開啟）。
 > 效果調研來源：[`research/2026-11-28-react-bits-21st-effects.md`](./research/2026-11-28-react-bits-21st-effects.md)。
 > 第二風格參考（Savee）：[`research/2026-11-28-savee-style.md`](./research/2026-11-28-savee-style.md)。
 
@@ -125,18 +125,18 @@
 | 紋理 | 純色 | 135° 白色細斜紋（7px 間距、1px 線、55% 白）＝「被固定占用的時段」|
 | 標題前 | 象限格標記 | `calendar` icon |
 | 狀態標籤 | 有（進行中／已完成／暫停）| 無（Event 沒有完成狀態）|
-| 完成勾選 | 進行中、暫停時顯示 | 無 |
+| 完成勾選 | `allowedActions` 含 `complete` 時顯示（未開始、進行中、暫停）| 無 |
 
 lilac 與 periwinkle 不用於 Task／Event，保留給 Project 色標、Workshop 等其他分類。
 
 ### 3.3 Individual／Team
 
-- 篩選用 chip 組：`全部`／`個人`／`團隊`，單選，選中為黑底白字並帶白色勾（參考圖的 All chip 樣式）。
-- 卡片上以 `user`／`users` 12px icon 標示範圍，放在時間前面；不使用顏色區分範圍。
+- **Guest MVP：隱藏**（Gate 0 §7 問題 3）。Guest 版只有個人內容，不顯示範圍 chip、卡片上的範圍 icon，也不顯示表單的範圍欄位。
+- Phase 1 加入團隊後：篩選用 chip 組 `全部`／`個人`／`團隊`（單選，選中為黑底白字並帶白色勾）；卡片上以 `user`／`users` 12px icon 標示範圍，不使用顏色區分範圍。
 
 ### 3.4 推薦順位「現在最值得做」
 
-「黑色＝現在」原則延伸到 Overview：第一名放在一張大的 Now 卡裡，卡片上方有一個黑色時間標籤（與行事曆的目前時間標籤同一個元件），卡內用一條分段橫條顯示分數組成（象限基礎分、截止壓力、逾期壓力、延續加分），每段標數值。第 2–5 名是編號清單；這裡用數字是因為順序本身就是資訊。完整規格見 `pages.md` §2。
+「黑色＝現在」原則延伸到 Overview：第一名放在一張大的 Now 卡裡，卡片上方有一個黑色時間標籤（與行事曆的目前時間標籤同一個元件），卡內用一條分段橫條顯示分數組成（象限基礎分、截止壓力、逾期壓力、延續加分），每段標數值。第 2–5 名是編號清單（可「顯示更多」）；這裡用數字是因為順序本身就是資訊。完整規格見 `pages.md` §2。
 
 ### 3.5 Task 狀態圖示
 
@@ -154,8 +154,8 @@ lilac 與 periwinkle 不用於 Task／Event，保留給 Project 色標、Worksho
 
 | 角色 | 字體 | 理由 |
 | --- | --- | --- |
-| 拉丁字與數字 | **Geist**（400／500／600）| 參考圖的字感是窄而精密的幾何無襯線。Geist 的數字是等寬設計、字面緊湊，適合大量時間數字的行事曆；可透過 `next/font` 或 `geist` 套件自帶，不需外部 CDN。 |
-| 中文 | **Noto Sans TC**（400／500／600）| 字重與 Geist 匹配度最好的開源繁中黑體，Google Fonts 提供 unicode-range 切片，只下載用到的字。 |
+| 拉丁字與數字 | **Geist**（400／500／600）| 參考圖的字感是窄而精密的幾何無襯線。Geist 字面緊湊、數字清楚，適合大量時間數字的排程。用 `geist` 套件（`next/font/local`）在建置時自帶。 |
+| 中文 | **Noto Sans TC**（400／500／600）| 字重與 Geist 匹配度最好的開源繁中黑體。用 `next/font/google` **在建置時自架**，執行時不連到 Google Fonts（Gate 0 §7 問題 9：隱私、效能、離線）。若 CJK 字檔讓 build 或首屏明顯變慢，可設 `preload: false` 或改以系統字型為主要中文字型。 |
 | 中文 fallback | PingFang TC → Microsoft JhengHei → Heiti TC | macOS／Windows 系統字 |
 | 等寬（keycap、分數、時間標籤）| **Geist Mono** | 推薦分數組成需要對齊的數字 |
 
@@ -217,7 +217,7 @@ Savee 的規則：字越大負字距越多（16px −1%、24px −3%、36px −5
 | `--radius-md` | 6px | `rounded-md` | 按鈕、篩選 chip、輸入框、NavItem 選中態、IconButton、今天欄頭上緣、目前時間標籤、Toast 內按鈕 |
 | `--radius-lg` | 8px | `rounded-lg` | 事件卡、Task 卡、選單、Popover、Tooltip、Toast、TopBar 框 |
 | `--radius-xl` | 12px | `rounded-xl` | 主內容面板、Modal、Drawer、Overview 區塊卡 |
-| `--radius-2xl` | 14px | `rounded-2xl` | App 外框卡片（全系統上限）|
+| `--radius-2xl` | 14px | `rounded-2xl` | **只限 App 外框卡片這一個元件**（全系統上限）。外框內含 8px 內距與 12px 面板，外層略大才不會看起來向內凹。不得新增其他 14px 以上的用途。 |
 | `--radius-full` | 9999px | `rounded-full` | **只限** Avatar、狀態圓點、未讀點、計數 badge |
 
 巢狀規則：內層圓角不大於外層。
@@ -252,7 +252,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 - 線寬統一 `1.5`（勾選類小圖示在 10px 以下時用 `2.5`）。
 - 尺寸：Nav 16px、IconButton 內 16px、chip 內 14px、事件卡內 12px、Legend 13px。
 - 顏色預設 `--icon-default`；裝飾性 icon 加 `aria-hidden`；只有 icon 的按鈕必須有 `aria-label`。
-- Press On 導覽 icon：總覽 `house`、專案 `folder-kanban`、行程 `calendar-clock`、協作板 `shapes`、訊息 `message-square`、分析 `chart-line`、設定 `settings`、新功能 `sparkles`、快捷鍵 `keyboard`、收合 `panel-left`。
+- Press On 導覽 icon：總覽 `house`、專案 `folder-kanban`、排程 `calendar-clock`、協作板 `shapes`、訊息 `message-square`、分析 `chart-line`、設定 `settings`。
 - 象限格標記不是 Lucide icon，是自製元件（見 §3.1）。
 - 禁用 emoji。
 
@@ -283,20 +283,19 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 | # | 效果 | 使用位置 | 觸發 | 時長／easing | 參考 | 改造 |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 暖啟動 Tooltip | 行事曆事件 hover 摘要、未排定 lane 方塊、所有 IconButton | 第一次 hover／focus 延遲 450ms；關閉後 300ms 內移到相鄰目標立即顯示 | 進場 140ms `--ease-out`，opacity + 上移 4px；暖啟動時 0ms | [Warm Tooltip](https://reactbits.dev/micro/warm-tooltip) | 直接用 shadcn Tooltip（Radix）的 `delayDuration={450}`、`skipDelayDuration={300}`，不必搬 React Bits 程式碼。白底、8px 圓角、`--shadow-popover`、寬 232px。**mockup 已示範。** |
-| E2 | 彈跳勾選 + 刪除線 | Task 完成：清單列 checkbox、行事曆進行中卡片、Now 卡「完成」 | 點擊勾選 | 方塊 280ms 由 0.85 放大到 1，回彈由 `--ease-spring` 曲線產生；勾筆畫 200ms 延遲 60ms；刪除線顏色淡入 200ms | [Spring Check](https://reactbits.dev/micro/spring-check) | 4px 圓角方塊、黑底白勾；不放彩帶或粒子。只有 `in_progress`／`paused` 的 Task 顯示勾選（規格不允許 `not_started` 直接完成）。完成後跳出 E3 的復原 Toast。**mockup 已示範。** |
+| E1 | 暖啟動 Tooltip | 排程卡片 hover 摘要、所有 IconButton | 第一次 hover／focus 延遲 450ms；關閉後 300ms 內移到相鄰目標立即顯示 | 進場 140ms `--ease-out`，opacity + 上移 4px；暖啟動時 0ms | [Warm Tooltip](https://reactbits.dev/micro/warm-tooltip) | 直接用 shadcn Tooltip（Radix）的 `delayDuration={450}`、`skipDelayDuration={300}`，不必搬 React Bits 程式碼。白底、8px 圓角、`--shadow-popover`、寬 232px。**mockup 已示範。** |
+| E2 | 彈跳勾選 + 刪除線 | Task 完成：清單列 checkbox、排程卡片、Now 卡「完成」 | 點擊勾選 | 方塊 280ms 由 0.85 放大到 1，回彈由 `--ease-spring` 曲線產生；勾筆畫 200ms 延遲 60ms；刪除線顏色淡入 200ms | [Spring Check](https://reactbits.dev/micro/spring-check) | 4px 圓角方塊、黑底白勾；不放彩帶或粒子。依 R-04，`not_started`、`in_progress`、`paused` 都可以直接勾選完成；是否顯示一律由 `allowedActions(task)` 是否包含 `complete` 決定。完成後跳出 E3 的復原 Toast。**mockup 已示範。** |
 | E3 | 可復原 Toast | 完成 Task、軟刪除、移動排程區塊、象限變更確認後 | 動作成功後 | 進場 200ms 上移 8px；停留 5 秒；hover 時暫停計時 | [Sonner](https://21st.dev/@shadcn/components/sonner)、[Undo Pill](https://21st.dev/@arihantcodes_1f7b8c4d/components/undo-pill.md) | 黑底白字、8px 圓角矩形（不是膠囊）、底部置中；按鈕文字與動作同名（「已標記完成」→「復原」）。`role="status"`。 |
 | E4 | 狀態圖示轉場 | Task 狀態 icon（清單、卡片、Drawer）| 狀態改變 | 200ms 交叉淡入 | [Status Mark](https://reactbits.dev/micro/status-mark) | 只取「空圈 → 進度 → 勾」的概念，用 Lucide 五個圖示（§3.5）交叉淡入，不畫進度弧（v1 沒有百分比進度）。 |
-| E5 | 數字遞增 | Overview 今日摘要（今天已排定分鐘數、本週完成數）| 頁面第一次載入 | 600ms `--ease-out` | [Count Up](https://reactbits.dev/text-animations/count-up) | 只在首次載入；資料更新時直接換數字。**推薦分數不做動畫**（分數是演算法輸出，必須一眼精準）。reduced-motion 直接顯示終值。 |
 | E6 | 清單首載交錯 | Overview「接下來」第 2–5 名 | 首次載入 | 每列 200ms opacity + 上移 4px，間隔 40ms，最多 5 列 | [Animated List](https://reactbits.dev/components/animated-list) | 只在首次載入，捲動、篩選時不重播。 |
-| E7 | 推薦重排 | Overview 推薦清單、四象限看板內卡片 | 重新計算後順序改變 | 240ms `--ease-in-out` layout 位移 | （motion `layout`）| 讓使用者看見「哪一項升上來了」。升到第一名時 Now 卡內容交叉淡入 200ms。 |
-| E8 | 滑動指示器 | Schedule 的「週／日」切換、Overview 的「建議順序／四象限」切換 | 點擊 | 指示器 200ms `--ease-out` 位移 | [Segmented Control](https://21st.dev/@ddoemonn/components/segmented-control.md)、[Sliding Tabs](https://21st.dev/@ruixen.ui/components/sliding-tabs.md) | 6px 圓角，白色指示器在 `--surface-subtle` 軌道上。用 CSS transform 實作即可。 |
+| E7 | 推薦更新 | Overview 推薦清單、四象限檢視 | 重新計算後順序改變 | 清單整體 opacity 交叉淡入 200ms `--ease-out` | — | Gate 0：不裝 `motion`，不做 layout 位移動畫。Now 卡換人時內容同樣交叉淡入 200ms。 |
+| E8 | 滑動指示器 | Overview 的「建議順序｜四象限｜全部任務」切換、排程建立對話框的「任務｜事件」切換、Task 表單的截止日「無／指定時間／全天」 | 點擊 | 指示器 200ms `--ease-out` 位移 | [Segmented Control](https://21st.dev/@ddoemonn/components/segmented-control.md)、[Sliding Tabs](https://21st.dev/@ruixen.ui/components/sliding-tabs.md) | 6px 圓角，白色指示器在 `--surface-subtle` 軌道上。用 CSS transform 實作即可。 |
 | E9 | 骨架載入 | 所有資料區塊載入中 | 請求超過 300ms 才顯示 | 1.6s 透明度呼吸（0.55 ↔ 1）| [Skeleton with card](https://21st.dev/@mynaui/components/skeleton/with-card.md)、[Skeleton table](https://21st.dev/@uiable/components/uiable-skeleton-table.md) | 骨架形狀照實際版面（行事曆骨架是格線 + 灰色卡片佔位）。不用掃光 shimmer。reduced-motion 停在 0.7。 |
 | E10 | 空狀態結構 | 所有空狀態 | — | 無動畫 | [shadcn Empty](https://21st.dev/@shadcn/components/empty) | 改為左對齊；圖示用放大的象限格或 Lucide icon，不放插畫。 |
-| E11 | 側欄收合為窄欄 | Sidebar | 點擊收合鈕、`[` 快捷鍵、寬度小於 1180px | 200ms `--ease-out` | [shadcn Sidebar](https://21st.dev/@shadcn/components/sidebar.md)、[Rail Panel Sidebar](https://21st.dev/@dhxwhy/components/rail-panel-sidebar.md) | 用 shadcn Sidebar `collapsible="icon"` 為基底；不做 hover 展開預覽（會遮住行事曆）。 |
-| E12 | 可排序表格 | Project 內任務列表（Phase 3）、未來的全部任務清單 | 點欄頭 | 無動畫，排序箭頭 icon 切換 | [Origin UI Table](https://21st.dev/@originui/components/table/resizable-and-sortable-columns-made-with-tan-stack-table.md)、[Data Grid Table](https://21st.dev/@sean0205/components/data-grid-table/row-selection-table.md) | 移除斑馬紋；列高 40px；hairline 分隔線；象限欄用象限格 + 短標籤。 |
-| E13 | 拖曳調整數值 | Task Drawer「預估時間」欄位 | 在欄位標籤上左右拖曳 | 即時 | [Scrub Field](https://reactbits.dev/micro/scrub-field) | 以 15 分鐘為一格；同時保留可直接輸入與方向鍵（±15）；觸控裝置停用拖曳。屬次要增強，可延到 Phase 1 之後。 |
-| E14 | 月曆 | Overview 右欄小月曆、Drawer 日期選擇器 | — | — | [shadcn Calendar](https://21st.dev/@shadcn/components/calendar) | 今天＝黑底白字 6px；選取日＝黑框；有到期 Task 的日期下方 4px 圓點。 |
+| E11 | 側欄自動窄欄 | Sidebar | 視窗寬度小於 1180px（MVP 不提供手動收合與 `[` 快捷鍵）| 200ms `--ease-out` | [shadcn Sidebar](https://21st.dev/@shadcn/components/sidebar.md)、[Rail Panel Sidebar](https://21st.dev/@dhxwhy/components/rail-panel-sidebar.md) | 用 shadcn Sidebar `collapsible="icon"` 為基底；不做 hover 展開預覽（會遮住行事曆）。 |
+| E12 | 可排序表格 | Project 內任務列表（Phase 3）、未來的全部任務清單 | 點欄頭 | 無動畫，排序箭頭 icon 切換 | [Origin UI Table](https://21st.dev/@originui/components/table/resizable-and-sortable-columns-made-with-tan-stack-table.md)、[Data Grid Table](https://21st.dev/@sean0205/components/data-grid-table/row-selection-table.md) | 移除斑馬紋；列高 40px；hairline 分隔線；象限欄用象限格 + 短標籤。  **MVP 延後。** |
+| E13 | 拖曳調整數值 | Task Drawer「預估時間」欄位 | 在欄位標籤上左右拖曳 | 即時 | [Scrub Field](https://reactbits.dev/micro/scrub-field) | 以 15 分鐘為一格；同時保留可直接輸入與方向鍵（±15）；觸控裝置停用拖曳。屬次要增強，可延到 Phase 1 之後。  **MVP 延後。** |
+| E14 | 月曆 | Task 表單與排程對話框的日期選擇器（Overview 小月曆不做）| — | — | [shadcn Calendar](https://21st.dev/@shadcn/components/calendar) | 今天＝黑底白字 6px；選取日＝黑框；有到期 Task 的日期下方 4px 圓點。 |
 
 ### 11.2 不採用
 
@@ -314,23 +313,25 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 | Morph Slider、Warp Text、Dome Gallery、Model Viewer、Lanyard、Fluid Glass、Splash Cursor、Metallic Paint、21st Shaders／Gradients | WebGL／shader，只留給未來行銷頁。 |
 | Glide Select | 下拉選單用 shadcn Select 的標準高亮即可；效益不足以新增一個實作。 |
 
-### 11.3 依賴（給 planner 做架構決策）
+### 11.3 依賴（Gate 0 定案）
 
-| 依賴 | 用於 | 必要性 | 備註 |
-| --- | --- | --- | --- |
-| `lucide-react` | 全部 icon | 必要 | shadcn 預設已含 |
-| shadcn/ui（Radix 系列：tooltip、dialog、popover、dropdown-menu、select、sidebar…）| E1、E8、E11、表單、Modal、Drawer | 必要 | 規格 §15.4 已選定 |
-| `sonner` | E3 Toast | 必要 | shadcn 官方 Toast 方案 |
-| `@dnd-kit/core`、`@dnd-kit/sortable` | 四象限看板拖曳、未排定 lane 拖到行事曆、清單排序 | 建議 | 內建鍵盤拖曳感應器與螢幕閱讀器公告，符合無障礙需求 |
-| `motion`（原 framer-motion，`motion/react`）| E7 推薦重排、四象限卡片取消時彈回、Drawer 進出場 | 建議 | E7 也可以用手寫 FLIP 取代；若 planner 想少一個依賴，E7 降級為交叉淡入即可，其他效果都能純 CSS |
-| `@tanstack/react-table` | E12 可排序表格 | Phase 3 才需要 | Phase 1 不必安裝 |
-| `react-day-picker` | E14 月曆 | 必要（隨 shadcn Calendar）| |
-| 行事曆時間格拖曳 | Schedule 建立／移動／調整長度 | 自建（Pointer Events）| 時間格需要 15 分鐘吸附、上下緣調整長度、跨日移動，dnd-kit 的抽象不貼合；鍵盤替代操作另行實作（見 `pages.md` §3.6）|
-| GSAP、three.js、Lottie | — | **不需要** | 產品內沒有用途 |
+| 依賴 | 用於 | 狀態 |
+| --- | --- | --- |
+| `lucide-react` | 全部 icon | 安裝 |
+| shadcn/ui（Radix：tooltip、dialog、popover、dropdown-menu、select…）| E1、E8、Dialog／Sheet、表單 | 安裝 |
+| `sonner` | E3 Toast | 安裝 |
+| `react-day-picker` | E14（隨 shadcn Calendar）| 安裝 |
+| `geist`、`next/font/google`（Noto Sans TC）| 字體，建置時自帶 | 安裝 |
+| `@dnd-kit/*` | — | **不裝**。MVP 沒有任何拖曳；未來排進拖曳時由 planner 與 designer 再評估（排程格可能仍自建 Pointer Events）|
+| `motion` | — | **不裝**。E7 改為交叉淡入，其餘效果皆為純 CSS |
+| `@tanstack/react-table` | E12 | 延後 |
+| GSAP、three.js、Lottie | — | 不需要 |
 
 ## 12. 元件規格
 
 尺寸單位 px。所有可互動元件都要有 hover、active、focus-visible、disabled 四態。
+
+> **語意 token 與 Tailwind utility 對照表：§15 即為最終版本（Gate 0 D-04）。** T2.2 的 `globals.css` 直接照 §15.2 貼上；本節元件規格中的 token 名稱，對應的 utility 一律是 `bg-<token>`、`text-<token>`、`border-<token>`（例如 `--surface-subtle` → `bg-surface-subtle`），環線是 `inset-shadow-<hairline|default|strong|inverse|shell>`。
 
 ### 12.1 App Shell
 
@@ -341,25 +342,24 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ### 12.2 Sidebar
 
-- 內距 20／14／18／18。由上到下：品牌列（高 32，下距 28）→「主選單」組 →「更新與說明」組 → 自動撐開的空白 → 設定 →「帳戶」標籤 → Account。
+- 內距 20／14／18／18。由上到下：品牌列（高 32，下距 28）→「主選單」組 → 自動撐開的空白 → 設定 →「帳戶」標籤 → Account。不設「更新與說明」組。品牌列右側不放收合鈕（MVP 不提供手動收合）。
 - 分組標題：12px、`--text-secondary-on-subtle`，下距 8，與品牌 logo 左緣對齊（比項目少縮排 12px）。
-- 主選單順序依規格 §9：總覽、專案、行程、協作板、訊息、分析；未來一級功能插在分析與設定之間。
-- Account：34px 圓形 Avatar（Guest 用 conic 粉彩漸層底 + 「G」字母）、名稱 13px 600「Guest」、第二行 12px「訪客模式」。
+- 主選單順序依規格 §9：總覽、專案、排程、協作板、訊息、分析；未來一級功能插在分析與設定之間。
+- Account：34px 圓形 Avatar（conic 粉彩漸層底 + `display_name` 首字，預設「訪」）、名稱 13px 600 顯示 `display_name`（預設「訪客」）、第二行 12px「資料只存在這台裝置」。點擊只導向設定頁。
 
 ### 12.3 NavItem
 
 - 高 32，左內距 12、右內距 10，icon 與文字間距 10，13px 500 `--po-neutral-800`。
 - hover：背景 `rgb(255 255 255 / .55)`。
 - 選中（`aria-current="page"`）：白底、6px 圓角、`--ring-hairline`，文字變主色。
-- 右側附屬（擇一）：計數 badge、keycap 組（例如 `G` `S`）。
+- 右側附屬：計數 badge（總覽 = 未處理的建議數）。MVP 不顯示 keycap。
 - 窄欄模式：40×36，只留 icon；計數 badge 縮為 16px 貼在右上角；文字改為 Tooltip。
 
 ### 12.4 TopBar
 
 - 主面板內距 12px，高 48，`--ring-default` 環線，圓角 8px，左內距 14、右內距 8。
-- 左：麵包屑（`Guest › [icon] 頁名`），上層 `--text-secondary`，目前頁 500 字重並帶頁面 icon。
-- 右：IconButton 組，間距 8：通知、訊息（未讀時右下 7px 橘點，外圈 2px 白描邊）、搜尋（`⌘K`）。
-- 小於 760px：左側多一個選單 IconButton（ghost）開啟 Sidebar 抽屜。
+- 左：麵包屑（`訪客 › [icon] 頁名`），上層 `--text-secondary`，目前頁 500 字重並帶頁面 icon。
+- 右：該頁的主要動作（例如「新增任務」黑色按鈕）。**不放通知、訊息、搜尋 icon**（沒有功能的 icon 不放，Gate 0 §5.3 第 3 條）；它們連同未讀橘點、`⌘K` 命令面板延後到對應功能上線。
 
 ### 12.5 IconButton
 
@@ -383,7 +383,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 | 變體 | 樣式 | 用途 |
 | --- | --- | --- |
 | primary | 黑底白字、高 32、6px、500 字重；hover 降為 82% 不透明度 | 每個畫面最多一個：「新增」「儲存任務」「開始」 |
-| secondary | 白底、`--ring-default`；hover `--surface-subtle` + `--ring-strong` | 「篩選」「排入行程」「取消」 |
+| secondary | 白底、`--ring-default`；hover `--surface-subtle` + `--ring-strong` | 「篩選」「排入排程」「取消」 |
 | ghost | 無框無底，`--text-secondary`；hover 文字變主色 | 次要文字動作 |
 | link | `--link-fg` 藍字，hover 加底線 | 行內連結（「補上」「查看計算方式」）|
 | danger | 白底、`--danger-fg` 字、1px `--danger-icon` 25% 框 | 「移到垃圾桶」 |
@@ -403,11 +403,11 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 - 內距 7／8／6／9；8px 圓角；背景依類型（§3.2）。
 - 第一列：象限格或 `calendar` icon（12px）+ 標題（12px／16、500、`ink`、最多 2 行）；右上 20×20「…」按鈕（4px 圓角，hover 60% 白底）。
 - 第二列：範圍 icon（12px）+ 時間「09:45 – 11:15」，`ink-muted`。
-- 底部（高度允許時）：狀態標籤；進行中卡片右下加 20×20 完成勾選（E2）。
+- 底部（高度允許時）：狀態標籤；`allowedActions` 含 `complete` 的 Task 卡片右下加 20×20 完成勾選（E2）。
 - 30 分鐘以下（高度小於 40）：單行「象限格 + 標題 + 開始時間」，隱藏「…」。
 - hover：1px inset `edge` 描邊 + 450ms 後顯示 Tooltip 摘要（E1）。
-- 拖曳中：原位置留 40% 透明殘影；跟隨指標的卡片加 `--shadow-card-drag`。
-- 選取（`Shift`／`⌘` 點擊多選，或鍵盤聚焦後 `Space` 進入移動模式）：2px `--selection-ring` 藍色環線，外距 1px。
+- 拖曳（延後）：原位置留 40% 透明殘影；跟隨指標的卡片加 `--shadow-card-drag`。MVP 改時間一律在編輯對話框中進行。
+- 選取與多選（延後）：2px `--selection-ring` 藍色環線，外距 1px。
 - 已確認的時間重疊：後開始者左緣從 36% 開始，疊在上層，2px 面板色描邊；在其狀態標籤顯示「重疊」。三項以上重疊依序再縮排 20%。
 - 每張卡片 `tabindex="0"`，`aria-label` 讀出：類型、象限全名、範圍、標題、起訖、狀態。
 
@@ -418,7 +418,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 - 列：每小時 64px；格線 1px `--grid-line`（比一般 hairline 更淡）；預設顯示 08:00–18:00，可捲動到 00:00–24:00，進入頁面時捲到「現在 - 1 小時」。
 - 時間軸：11px、`--text-secondary`、靠右 12px、垂直置中在整點線上。
 - 目前時間：今天欄內 2px 黑線，橫跨整欄並壓在卡片之上；左側黑色 6px 圓角時間標籤（Geist Mono 11px 白字）突出到前一欄。
-- 底部「未排定」lane：高至少 56，上方 1px hairline；每天放當日到期且仍有未排定分鐘數的 Task，用 32×32、6px 圓角的象限粉彩方塊，內含 6px 象限格；Tooltip 顯示標題與未排定分鐘數。
+- 未排定的 Task 改由右側 UnscheduledPanel 呈現（`pages.md` §3），不再使用每天底部的 lane（Gate 0 §5.3 第 17 條）。mockup 底部的 lane 只是舊版風格示意。
 
 ### 12.11 Avatar
 
@@ -445,31 +445,30 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ### 12.15 文案語氣（Savee 式句子）
 
-- **空狀態標題、空狀態說明、錯誤訊息、提示列、Toast、確認對話框的內文**：完整句子，句尾加全形句號「。」。例：「還沒有任務。」「無法載入這週的行程。」「已標記完成。」
-- **不加句號**：按鈕、Nav、chip、欄位 label、欄頭、Tooltip 的類型行、頁面標題（「行程」）、區塊標題（「接下來」）、確認對話框的問句標題（以「？」結尾）。
+- **空狀態標題、空狀態說明、錯誤訊息、提示列、Toast、確認對話框的內文**：完整句子，句尾加全形句號「。」。例：「還沒有任務。」「無法載入這週的排程。」「已標記完成。」
+- **不加句號**：按鈕、Nav、chip、欄位 label、欄頭、Tooltip 的類型行、頁面標題（「排程」）、區塊標題（「接下來」）、確認對話框的問句標題（以「？」結尾）。
 - 動詞開頭、具體、不道歉；同一個動作從按鈕到 Toast 用同一個詞（「完成」→「已標記完成。」→「復原」）。
 
 ## 13. 響應式
 
-| 斷點 | 寬度 | 行為 |
-| --- | --- | --- |
-| desktop | ≥ 1180 | 完整版：外框卡片 + 232px Sidebar + 週視圖 7 欄 |
-| laptop | 1024–1179 | Sidebar 自動縮為 68px 窄欄（icon + Tooltip），可手動展開為覆蓋式 |
-| tablet | 760–1023 | 窄欄 Sidebar；Schedule 預設改「3 日」視圖；Overview 右欄移到下方 |
-| mobile | < 760 | 外框卡片取消（無外距、無圓角、無陰影），主面板滿版；Sidebar 改為從左滑入的抽屜（TopBar 左側選單鈕）；Schedule 改「日」視圖 + 上方 7 日橫向日期列；Drawer 改全螢幕 Sheet；篩選 chip 列可橫向捲動 |
+MVP 最低支援 1024px（spec §20.0、Gate 0 §5.3 第 24 條）。
 
-- 所有高度用 `dvh`。
-- 禁止頁面層級的橫向捲動；只有週視圖格線允許在自己的容器內橫向捲動。
-- 觸控目標最小 44×44（以透明熱區補足）。
+| 寬度 | 行為 |
+| --- | --- |
+| ≥ 1180 | 完整版：外框卡片 + 232px Sidebar + 週視圖 7 欄 + 排程右側 UnscheduledPanel |
+| 1024–1179 | Sidebar 自動縮為 68px 窄欄（icon + Tooltip），不提供手動展開；UnscheduledPanel 縮為 240px |
+| < 1024 | 不另做排版：外框維持最小寬 1024px，視窗出現橫向捲動。手機與平板版延後 |
+
+- 所有高度用 `dvh`。週視圖格線在自己的容器內捲動。
 
 ## 14. 無障礙
 
 - 對比：正文與標籤 ≥ 4.5:1（各色值已在 §2 列出實測比值）；`--po-neutral-400` 與所有 `solid` 色不得承載文字。
 - 焦點：全域 `:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }`，顏色為電光藍 `#3E46FF`（§2.4），在白、muted、粉彩、黑色元件上都清楚（最低對黑 3.3:1，符合非文字 3:1）。Toast 等深色表面內改用 `--focus-ring-inverse`（白）。不得移除焦點樣式。
 - 鍵盤：
-  - 全域：`⌘K` 搜尋、`[` 收合側欄、`G` 接 `O`／`S`／`P` 跳到總覽／行程／專案、`N` 新增任務、`?` 快捷鍵列表。
+  - 全域：MVP 只有 `N` 新增任務（焦點在輸入框內時不觸發）。
   - 行事曆：方向鍵在卡片間移動；`Enter` 開啟；`Space` 進入「移動模式」後用方向鍵移動 15 分鐘或跨日、`Shift + ↑/↓` 調整長度、`Enter` 確認、`Esc` 取消。
-  - 四象限看板：卡片選單提供「移到象限」，不依賴拖曳。
+  - 四象限檢視：唯讀，卡片可聚焦，`Enter` 開啟編輯。
 - 語意：Sidebar `<nav aria-label="主要導覽">`、選中 `aria-current="page"`；今天欄頭 `aria-current="date"`；每天欄為 `role="list"`、卡片為 `listitem`；篩選 chip 用 `aria-pressed`；Toast `role="status"`；確認對話框用 `alertdialog`。
 - 顏色以外的訊號：象限格 + 文字、Event 斜紋 + icon、狀態 icon + 文字、範圍 icon。
 - 動態：遵守 `prefers-reduced-motion`（§10）。
@@ -477,7 +476,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ## 15. 與 Tailwind v4 對接：語意 token 名稱表
 
-> 給 T2.2 撰寫 `globals.css`。token 檔位置：T1.1 之後為 `packages/design-tokens/tokens.css`（Gate 0 M-05），以 `@import "@press-on/design-tokens/tokens.css";` 引入。
+> 給 T2.2 撰寫 `globals.css`。token 唯一來源：`packages/design-tokens/tokens.css`（Gate 0 M-05，frontend-designer 擁有），以 `@import "@press-on/design-tokens/tokens.css";` 引入，不另存副本。
 
 ### 15.1 命名規則
 
@@ -485,7 +484,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 - **元件只能用語意 token**，不能用 `--po-*` primitive，也不能用 Tailwind 預設色票（`gray-*` 等）。
 - **與 Tailwind 命名空間同名的 token**（`--radius-*`、`--ease-out`／`--ease-in`／`--ease-in-out`、`--shadow-*`）：`tokens.css` 是未分層的 `:root`，會覆蓋 Tailwind theme layer 的同名預設值。`rounded-md`、`ease-out` 直接就是本系統的值，不需要對照；`shadow-popover` 等新名稱只要在 `@theme` 宣告同名 key 讓 utility 產生即可（值會被 `tokens.css` 覆蓋）。
 - **不能同名的 token** 用 `@theme inline` 轉接：字族（`--font-family-*` → `--font-*`）、字級（`--fs-*`／`--lh-*`／`--ls-*` → `--text-*`）、環線（`--ring-*` → `--inset-shadow-*`）。
-- 圓角只用 `rounded-sm`（4）、`rounded-md`（6）、`rounded-lg`（8）、`rounded-xl`（12）、`rounded-full`。`rounded-2xl` 以上禁用（Tailwind 預設仍存在，靠 lint 擋）。
+- 圓角只用 `rounded-sm`（4）、`rounded-md`（6）、`rounded-lg`（8）、`rounded-xl`（12）、`rounded-full`；`rounded-2xl`（14）**只允許出現在 App 外框卡片元件**；`rounded-3xl` 以上禁用。
 
 ### 15.2 `globals.css`
 
@@ -590,7 +589,7 @@ Savee 幾乎不用陰影，邊界由 `inset 0 0 0 1px` 細環線表現，層次�
 
 ### 15.3 Lint 規則（給 T1.1／T2.2）
 
-- 禁止：`(bg|text|border|ring|fill|stroke)-(gray|slate|zinc|neutral|stone|red|blue|…)-\d+`、`rounded-(2xl|3xl|4xl)`、`shadow-(sm|md|lg|xl|2xl)`、行內 hex。
+- 禁止：`(bg|text|border|ring|fill|stroke)-(gray|slate|zinc|neutral|stone|red|blue|…)-\d+`、`rounded-(3xl|4xl)`（`rounded-2xl` 僅允許在 AppShell 檔案）、`shadow-(sm|md|lg|xl|2xl)`、行內 hex。
 - 允許的 shadow utility 只有 `shadow-popover`、`shadow-drawer`、`shadow-card-drag`；其他深度一律用 `inset-shadow-*` 環線。
 
 ## 16. 暗色模式

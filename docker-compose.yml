@@ -1,0 +1,31 @@
+# Press On
+#   Production-like:  docker compose up --build web        → http://localhost:3000
+#   Dev (hot reload): docker compose --profile dev up dev  → http://localhost:3001
+services:
+  web:
+    build: .
+    image: press-on:local
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  dev:
+    profiles: ["dev"]
+    image: node:24-bookworm-slim
+    working_dir: /repo
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0 --port 3001"
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "3001:3001"
+    volumes:
+      - .:/repo
+      # Linux node_modules live in volumes so they never clash with the host's macOS installs.
+      - nm_root:/repo/node_modules
+      - next_cache:/repo/.next
+
+volumes:
+  nm_root:
+  next_cache:

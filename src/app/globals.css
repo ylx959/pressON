@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Semantic token → Tailwind utility mapping (docs/design/design-system.md §15.2). */
+@theme inline {
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-shell: var(--surface-shell);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-surface-nav-active: var(--surface-nav-active);
+  --color-surface-overlay: var(--surface-overlay);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-secondary-on-subtle: var(--text-secondary-on-subtle);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-inverse: var(--text-inverse);
+  --color-icon-default: var(--icon-default);
+  --color-icon-muted: var(--icon-muted);
+
+  --color-border-hairline: var(--border-hairline);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-grid-line: var(--grid-line);
+
+  --color-success-fg: var(--success-fg);  --color-success-icon: var(--success-icon);  --color-success-bg: var(--success-bg);
+  --color-warning-fg: var(--warning-fg);  --color-warning-icon: var(--warning-icon);  --color-warning-bg: var(--warning-bg);
+  --color-danger-fg: var(--danger-fg);    --color-danger-icon: var(--danger-icon);    --color-danger-bg: var(--danger-bg);
+  --color-info-fg: var(--info-fg);        --color-info-icon: var(--info-icon);        --color-info-bg: var(--info-bg);
+
+  --color-brand: var(--brand);
+  --color-link-fg: var(--link-fg);
+  --color-selection-ring: var(--selection-ring);
+  --color-selection-bg: var(--selection-bg);
+
+  --color-now-line: var(--now-line);
+  --color-now-pill-bg: var(--now-pill-bg);
+  --color-now-pill-fg: var(--now-pill-fg);
+
+  --color-q1-bg: var(--q1-bg); --color-q1-edge: var(--q1-edge); --color-q1-ink: var(--q1-ink); --color-q1-ink-muted: var(--q1-ink-muted); --color-q1-solid: var(--q1-solid);
+  --color-q2-bg: var(--q2-bg); --color-q2-edge: var(--q2-edge); --color-q2-ink: var(--q2-ink); --color-q2-ink-muted: var(--q2-ink-muted); --color-q2-solid: var(--q2-solid);
+  --color-q3-bg: var(--q3-bg); --color-q3-edge: var(--q3-edge); --color-q3-ink: var(--q3-ink); --color-q3-ink-muted: var(--q3-ink-muted); --color-q3-solid: var(--q3-solid);
+  --color-q4-bg: var(--q4-bg); --color-q4-edge: var(--q4-edge); --color-q4-ink: var(--q4-ink); --color-q4-ink-muted: var(--q4-ink-muted); --color-q4-solid: var(--q4-solid);
+  --color-event-bg: var(--event-bg); --color-event-edge: var(--event-edge); --color-event-ink: var(--event-ink); --color-event-ink-muted: var(--event-ink-muted); --color-event-solid: var(--event-solid);
+
+  --font-sans: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+
+  --text-display: var(--fs-display);   --text-display--line-height: var(--lh-display);   --text-display--letter-spacing: var(--ls-display);
+  --text-title-lg: var(--fs-title-lg); --text-title-lg--line-height: var(--lh-title-lg); --text-title-lg--letter-spacing: var(--ls-title-lg);
+  --text-title: var(--fs-title);       --text-title--line-height: var(--lh-title);       --text-title--letter-spacing: var(--ls-title);
+  --text-body: var(--fs-body);         --text-body--line-height: var(--lh-body);         --text-body--letter-spacing: var(--ls-body);
+  --text-body-sm: var(--fs-body-sm);   --text-body-sm--line-height: var(--lh-body-sm);   --text-body-sm--letter-spacing: var(--ls-body-sm);
+  --text-caption: var(--fs-caption);   --text-caption--line-height: var(--lh-caption);   --text-caption--letter-spacing: var(--ls-caption);
+  --text-micro: var(--fs-micro);       --text-micro--line-height: var(--lh-micro);       --text-micro--letter-spacing: var(--ls-micro);
+
+  --inset-shadow-hairline: var(--ring-hairline);
+  --inset-shadow-default: var(--ring-default);
+  --inset-shadow-strong: var(--ring-strong);
+  --inset-shadow-inverse: var(--ring-inverse);
+  --inset-shadow-shell: var(--ring-shell);
+}
+
+@theme {
+  --shadow-popover: 0 0 #0000;
+  --shadow-drawer: 0 0 #0000;
+  --shadow-card-drag: 0 0 #0000;
+  --ease-spring: cubic-bezier(0.3, 2, 0.5, 1);
+}
+
+@layer base {
+  html {
+    background: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+  body {
+    font-family: var(--font-family-sans);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    letter-spacing: var(--ls-body);
+    font-weight: var(--weight-medium);
+    font-feature-settings: var(--font-features);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--text-selection);
+  }
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  dialog::backdrop {
+    background: var(--surface-overlay);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-feature-settings: var(--font-features-numeric);
+}
+
+/* Frosted sidebar: mist gradient plus two soft radial glows (design-system §12.1). */
+@utility bg-sidebar {
+  background:
+    radial-gradient(120% 60% at 0% 100%, rgb(255 255 255 / 0.7), transparent 60%),
+    radial-gradient(80% 40% at 0% 0%, rgb(226 230 230 / 0.6), transparent 70%),
+    var(--surface-sidebar);
+}
+
+/* Calendar events: sky tint + thin white diagonal stripes, so they never read as tasks. */
+@utility bg-event-stripes {
+  background-color: var(--event-bg);
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.45) 0 2px, transparent 2px 8px);
+}

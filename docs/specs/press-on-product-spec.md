@@ -565,20 +565,22 @@ Task 必須同時符合以下條件才可進入「現在做什麼」排序：
 
 ## 15. 建議技術架構
 
+> **2026-11-28 變更（來源：使用者決定 2026-11-28；記錄於 `docs/decisions/2026-11-28-gate-0.md` §11）**：後端由 Python／FastAPI 改為 **TypeScript**，和前端放在同一個 pnpm monorepo（`apps/api`）。伺服器直接重用 `packages/domain` 與 `packages/application`，只新增資料庫 repository adapter；前端新增 `packages/adapter-http` 實作 `PressOnClient`。Phase 0（Guest MVP）不實作後端。下文標「Phase 1 計畫選定」的項目，由 Phase 1 implementation plan 依本節的約束選定具體套件。
+
 ### 15.1 架構型態
 
 第一版採模組化單體（modular monolith），避免在產品規則未穩定前拆成微服務：
 
 - Web：Next.js App Router + React + TypeScript，負責頁面、互動與前端狀態。
-- API：Python + FastAPI，作為唯一的業務 API、權限判斷與領域規則執行層。
+- API：TypeScript（Node.js LTS）應用程式 `apps/api`，作為唯一的業務 API、權限判斷與領域規則執行層；領域規則來自共用的 `packages/domain`（純函式）與 `packages/application`（用例），不得在 `apps/api` 另寫一份。HTTP framework 由 Phase 1 計畫選定。
 - 核心資料：本地 Docker 執行 MySQL 8.4 LTS。
-- ORM 與 migration：SQLAlchemy async + Alembic。
-- 前後端契約：FastAPI OpenAPI schema 自動產生 TypeScript API client；不得手寫兩套不一致的 request／response type。
+- 資料存取與 migration：TypeScript 的 MySQL 資料存取層與版本化 migration 工具（Phase 1 計畫選定），以 repository adapter 的形式實作 `packages/application` 的 `Repositories`／`UnitOfWork`，必須通過與 Guest 本機 adapter 相同的 contract tests。
+- 前後端契約：request／response schema 只定義一份（以共用 TypeScript／zod schema 為來源，可再輸出 OpenAPI 文件），`packages/adapter-http` 與 `apps/api` 共用；不得手寫兩套不一致的 request／response type。
 - Object Storage：本地使用 MinIO，透過 S3-compatible adapter 接入。
 - Workshop 畫布：tldraw SDK 作為第一候選。
 - Workshop Presence／共同編輯：Liveblocks 作為第一候選；Board metadata 與 Project 權限仍由 Press On 控制。
 - Email：本地使用 Mailpit 攔截；Email adapter 不改變 MessageDraft 領域模型。
-- 背景工作：Celery + Redis；處理 Analytics 聚合、提醒與 Email 寄送。
+- 背景工作：TypeScript worker + Redis 佇列（具體套件由 Phase 1 計畫選定）；處理 Analytics 聚合、提醒與 Email 寄送。
 - 正式部署、代管資料庫與正式寄信供應商不在目前本地開發技術決策內。
 
 ### 15.2 應用程式模組
@@ -598,7 +600,7 @@ Task 必須同時符合以下條件才可進入「現在做什麼」排序：
 ### 15.3 背景工作與一致性
 
 - 寫入核心資料與 Outbox Event 使用同一個 MySQL transaction。
-- Celery worker 從 Outbox dispatcher 接收 Analytics bucket、提醒及 Email 工作；所有 task 必須可重試且具冪等性。
+- 背景 worker 從 Outbox dispatcher 接收 Analytics bucket、提醒及 Email 工作；所有 task 必須可重試且具冪等性。
 - Redis 是 broker／短期協調資料，不是業務資料的唯一事實來源；Queue message 遺失時可由 MySQL Outbox 重送。
 - Analytics 最終一致，目標在來源事件發生後 5 分鐘內更新；核心 Task 與 Schedule 畫面使用交易資料即時顯示。
 - 對外 Provider timeout 不得長時間占用資料庫 transaction。
@@ -608,36 +610,36 @@ Task 必須同時符合以下條件才可進入「現在做什麼」排序：
 | 層級 | 推薦選擇 | 責任 |
 | --- | --- | --- |
 | Frontend runtime／語言 | Node.js LTS、TypeScript strict | Next.js 與 React 開發。 |
-| Backend runtime／語言 | Python 3.12+ | FastAPI、領域服務與背景工作。 |
-| Package manager | pnpm（前端）、uv（後端） | 分別鎖定 JavaScript 與 Python dependencies。 |
+| Backend runtime／語言 | Node.js LTS、TypeScript strict | `apps/api`、背景 worker；重用 `packages/domain`、`packages/application`。 |
+| Package manager | pnpm workspace（前後端共用） | 單一 lockfile 鎖定所有 dependencies。 |
 | Web framework | Next.js App Router | Web UI、routing、Server／Client Components；不保存核心業務規則。 |
 | UI 基礎 | Tailwind CSS、shadcn/ui | 建立可控且可存取的元件基礎；視覺風格仍另行設計。 |
 | 表單／驗證 | React Hook Form、Zod | Client form 狀態與 server boundary schema validation。 |
 | Client server-state | TanStack Query | Schedule、Workshop 外圍與需要 optimistic update 的互動資料。 |
-| API framework | FastAPI、Pydantic v2 | REST API、OpenAPI、request／response validation 與 WebSocket endpoint。 |
+| API framework | TypeScript HTTP framework（Phase 1 計畫選定）、zod | REST API、request／response validation 與 WebSocket endpoint；可輸出 OpenAPI 文件。 |
 | Database | MySQL 8.4 LTS | 核心交易資料、Audit Log、Outbox 與 Analytics buckets。 |
-| ORM／Migration | SQLAlchemy async、asyncmy、Alembic | Async database access 與版本化 schema migration。 |
-| Auth | FastAPI auth module、JWT access／refresh token、Google OAuth | Account、Session 與 server-side authorization。 |
+| 資料存取／Migration | TypeScript MySQL 資料存取層與 migration 工具（Phase 1 計畫選定） | 實作 `Repositories`／`UnitOfWork` 的 repository adapter 與版本化 schema migration。 |
+| Auth | `apps/api` auth module（Email／Password、Google OAuth，套件由 Phase 1 計畫選定） | Account、Session 與 server-side authorization。 |
 | Object storage | S3-compatible adapter；MinIO local | 頭像、Workshop 圖片及附件，以短效 signed URL 存取。 |
 | Workshop canvas | tldraw SDK | 無限畫布、圖形、連接線、選取與 viewport。 |
-| Workshop sync | Liveblocks development project | Presence、Cursor、選取、協作 room 與多人文件同步；本地 FastAPI 簽發 room access。 |
-| Background jobs | Celery、Redis | Analytics 聚合、提醒、Email 寄送、retry 與排程工作。 |
+| Workshop sync | Liveblocks development project | Presence、Cursor、選取、協作 room 與多人文件同步；本地 `apps/api` 簽發 room access。 |
+| Background jobs | TypeScript worker、Redis 佇列（Phase 1 計畫選定） | Analytics 聚合、提醒、Email 寄送、retry 與排程工作。 |
 | Email | Mailpit | 本地攔截與預覽 Email，不寄到真實收件者。 |
 | Charts | Recharts | 月／週折線圖、柱狀圖及堆疊圖；同時提供 accessible data table。 |
 | Frontend tests | Vitest、Testing Library、fast-check | React 元件、前端狀態與 property-based tests。 |
-| Backend tests | pytest、pytest-asyncio、HTTPX | FastAPI、領域公式、權限與 MySQL integration tests。 |
+| Backend tests | Vitest、fast-check、HTTP 測試工具 | `apps/api`、領域公式（共用 conformance fixtures）、權限、repository contract 與 MySQL integration tests。 |
 | Browser E2E | Playwright | 登入、Task、Schedule、Analytics、Project 與 Workshop 流程。 |
-| Local observability | 結構化 FastAPI logs、Next.js dev logs、Celery task logs | 本地錯誤、request、SQL 與背景工作追蹤。 |
+| Local observability | 結構化 `apps/api` logs、Next.js dev logs、worker logs | 本地錯誤、request、SQL 與背景工作追蹤。 |
 | Local infrastructure | Docker Compose | MySQL、Redis、MinIO、Mailpit；前後端保留本機 hot reload。 |
 
 技術邊界：
 
 - 瀏覽器不得直接持有 MySQL credentials、Liveblocks secret、object-storage secret 或 Email provider key。
-- 所有核心 mutation 經由 FastAPI application services 執行，不把領域規則散落在 React component、Next.js Route Handler、SQL trigger 或 Provider webhook 中。
-- Next.js 可以執行 SSR、讀取安全 cookie 與代理 API，但不得建立另一套與 FastAPI 重複的 Task／Project／Analytics domain service。
-- FastAPI OpenAPI schema 是前後端 API contract 的來源；CI 驗證 generated TypeScript client 沒有未提交差異。
+- 所有核心 mutation 經由 `apps/api` 執行的 `packages/application` 用例完成，不把領域規則散落在 React component、Next.js Route Handler、SQL trigger 或 Provider webhook 中。
+- Next.js 可以執行 SSR、讀取安全 cookie 與代理 API，但不得建立另一套與 `apps/api` 重複的 Task／Project／Analytics domain service。
+- 共用 request／response schema 是前後端 API contract 的唯一來源；CI 驗證 `packages/adapter-http` 與 `apps/api` 使用同一版 schema，並讓所有 storage adapter 通過同一套 contract tests。
 - tldraw 負責畫布互動，Liveblocks 負責協作同步；兩者都不得成為 Project 權限或 Board metadata 的唯一事實來源。
-- Celery 只負責工作執行；Outbox 與 MySQL 保留業務事件來源，Redis 不保存唯一歷史。
+- 背景 worker 只負責工作執行；Outbox 與 MySQL 保留業務事件來源，Redis 不保存唯一歷史。
 - Recharts 只負責呈現；AnalyticsMetricBucket 與公式模組才是圖表數值來源。
 - 套件版本在 implementation plan 建立時鎖定當時的穩定版本，使用 lockfile 與自動化更新檢查；本產品規格不綁定會快速過期的 patch version。
 
@@ -647,16 +649,15 @@ Task 必須同時符合以下條件才可進入「現在做什麼」排序：
 press-on/
 ├── apps/
 │   ├── web/                 # Next.js + React + TypeScript
-│   └── api/                 # FastAPI + Python
-│       ├── app/
-│       │   ├── api/         # FastAPI routers and dependencies
-│       │   ├── core/        # config, security, logging
-│       │   ├── db/          # engine, session, SQLAlchemy base
-│       │   └── modules/     # projects, tasks, schedule, analytics...
-│       ├── alembic/         # database migrations
-│       └── tests/
+│   └── api/                 # TypeScript 後端（Phase 1）：HTTP routes、auth、worker 進入點
 ├── packages/
-│   └── api-client/          # OpenAPI-generated TypeScript client
+│   ├── domain/              # 純函式領域規則與 conformance fixtures（前後端共用）
+│   ├── application/         # 用例、PressOnClient 與 Repositories port、contract tests
+│   ├── adapter-local/       # Guest：IndexedDB（Dexie）
+│   ├── adapter-mysql/       # Phase 1：MySQL repository adapter（名稱可由 Phase 1 計畫調整）
+│   ├── adapter-http/        # Phase 1：前端呼叫 apps/api 的 PressOnClient 實作
+│   ├── api-contract/        # Phase 1：共用 request／response schema
+│   └── design-tokens/       # tokens.css
 ├── infra/
 │   └── compose.yaml         # MySQL, Redis, MinIO, Mailpit
 ├── docs/
@@ -668,19 +669,18 @@ press-on/
 | 服務 | 預設本地位置 | 用途 |
 | --- | --- | --- |
 | Next.js | `http://localhost:3000` | Web UI。 |
-| FastAPI | `http://localhost:8000` | REST API、OpenAPI 與 WebSocket。 |
+| API（`apps/api`） | `http://localhost:8000` | REST API、OpenAPI 文件與 WebSocket。 |
 | MySQL | `localhost:3306` | 開發資料庫；`utf8mb4`，時間以 UTC 寫入。 |
-| Redis | `localhost:6379` | Celery broker、短期 cache／協調。 |
+| Redis | `localhost:6379` | 背景工作佇列、短期 cache／協調。 |
 | MinIO | `http://localhost:9000` | S3-compatible local object storage。 |
 | Mailpit | `http://localhost:8025` | 攔截與預覽本地 Email，不寄到真實收件者。 |
 
 本地啟動順序：
 
 1. Docker Compose 啟動 MySQL、Redis、MinIO、Mailpit。
-2. FastAPI 啟動前執行 `alembic upgrade head`。
-3. 啟動 FastAPI development server 與 Celery worker。
-4. 從 FastAPI OpenAPI schema 更新 TypeScript API client。
-5. 啟動 Next.js development server。
+2. `apps/api` 啟動前執行資料庫 migration。
+3. 啟動 `apps/api` development server 與背景 worker。
+4. 啟動 Next.js development server（`adapter-http` 直接使用共用 schema，不需要產生 client）。
 
 ### 15.7 MySQL 約束
 
@@ -704,7 +704,7 @@ press-on/
 
 - 身分驗證第一版支援 Email／Password 與 Google 登入；Email 驗證後才能建立 Team Project 或寄送 Email。
 - Session 使用安全、HttpOnly、SameSite cookie；所有 state-changing request 具 CSRF 防護。
-- FastAPI 在每個 application service 執行 Account、Project role 與 scope 權限檢查；MySQL 使用 foreign key、unique constraint 與 transaction 維持資料完整性。
+- `apps/api` 在每個 application 用例執行 Account、Project role 與 scope 權限檢查；MySQL 使用 foreign key、unique constraint 與 transaction 維持資料完整性。
 - 檔案使用私有 bucket 與短效 signed URL；禁止以可猜測永久 URL 暴露 Team asset。
 - 登入、邀請、寄信、上傳與 room token 端點需 rate limit。
 - Secrets 只存在伺服器環境及受管 secret store，不進入瀏覽器 bundle、log 或 repository。
@@ -726,7 +726,7 @@ press-on/
 
 - 單元測試：Priority Score、Eligibility、狀態機、權限矩陣、Analytics 公式與時間桶。
 - Property-based test：依賴圖不得成環、分數排序確定性、時區邊界與百分比範圍。
-- Integration test：MySQL transaction、FastAPI authorization、Outbox、Email idempotency、軟刪除與還原。
+- Integration test：MySQL transaction、`apps/api` authorization、Outbox、Email idempotency、軟刪除與還原。
 - 多人協作 test：兩位 Editor 同時修改、Viewer 唯讀、斷線重連、Presence timeout、snapshot recovery。
 - E2E：登入、建立 Individual Task、排入 Schedule、完成、查看 Analytics；建立 Team Project、邀請成員、共同編輯 Board、寄送 Project Email。
 - Security test：水平越權、role escalation、signed URL 過期、room token 權限、速率限制與敏感 log 掃描。
@@ -740,7 +740,7 @@ Phase 0 是 Phase 1 之前、免登入、資料只存在使用者瀏覽器的預
 **豁免（僅限 Phase 0）**：
 
 - 伺服器端授權（§4、§17）：單一裝置、單一 Guest Account，資料不跨信任邊界；擁有權檢查仍在 application 層執行。
-- FastAPI、MySQL、SQLAlchemy、Celery／Redis、Outbox、Docker Compose（§15）：改用瀏覽器 IndexedDB，經 Repository／UnitOfWork 介面存取。
+- `apps/api`、MySQL、背景 worker／Redis、Outbox、Docker Compose（§15）：改用瀏覽器 IndexedDB，經 Repository／UnitOfWork 介面存取。
 - Auth、Email 驗證、Rate limit、CSRF（§17）。
 - §15.4「Next.js 不得建立另一套 domain service」：Phase 0 的領域規則以 TypeScript 純函式套件實作並在瀏覽器執行；這是正式規格的參考實作，不放在 React 元件或 Next.js 伺服器端。
 - §15.7「開發與測試使用 MySQL」。
@@ -748,7 +748,15 @@ Phase 0 是 Phase 1 之前、免登入、資料只存在使用者瀏覽器的預
 
 **仍須遵守**：UTC 儲存、UUIDv7 不可變 ID、`created_at`／`updated_at`／`created_by`、30 天軟刪除、Audit Log 與資料寫入同一交易、樂觀鎖 `version`、`algorithm_version`、TaskStatusHistory／QuadrantHistory／EstimateRevision 不可變、所有 Task／Schedule／推薦領域規則。目的是讓 Phase 0 產生的歷史日後可直接用於 Analytics。
 
-**範圍限制**：只有 `Individual` 內容；不含 Project 實體、Team、TaskDependency UI、Workshop、Messages、Analytics 畫面（這些只有佔位頁）；不含自動重排引擎；桌面瀏覽器 ≥1024px。
+**範圍限制**：只有 `Individual` 內容；不含 Team、ProjectMember 管理、Milestone、TaskDependency UI、Workshop、Messages、Analytics 畫面（這些只有佔位頁）；不含自動重排引擎；桌面瀏覽器 ≥1024px。
+
+**Guest Project（2026-11-28 新增，來源：使用者決定 2026-11-28；落地方式見 `docs/decisions/2026-11-28-gate-0.md` §11）**：Phase 0 提供個人 Project，資料同樣存在本機。
+
+- 可以建立、編輯、封存與解除封存 Project；Project 的刪除延後。Guest Account 以 `ProjectMember(role = Owner)` 擁有自己建立的 Project，和 §10.2「Owner 只由 ProjectMember 表示」一致。
+- Task 與 CalendarEvent 可以選擇歸屬一個 Project（`project_id`），`scope` 仍為 `individual`（§3.4 允許 Individual 內容關聯 Project）。ScheduledBlock 不另存 `project_id`，而是透過所屬 Task 推導。
+- 已封存的 Project 不能再加入新的 Task 或 CalendarEvent；已歸屬的項目不受影響。
+- Project 進度：「我的進度」= 歸屬該 Project、未刪除、未取消的 Task 中已完成的比例，只對建立者本人顯示；沒有 Task 時顯示「尚未有任務」，不顯示 0%。這不違反 R-36：R-36 規範的是**對其他成員可見**的 Project 進度只計入 `scope = team` 的 Task；本人看到的私人進度可以計入自己的 Individual Task。
+- Project 不影響推薦分數（§11.3）。
 
 **退出條件與承諾**：
 
@@ -788,9 +796,5 @@ Phase 0 是 Phase 1 之前、免登入、資料只存在使用者瀏覽器的預
 - [Next.js Route Handlers](https://nextjs.org/docs/app/getting-started/route-handlers)
 - [Liveblocks Presence](https://liveblocks.io/docs/products/sync/presence)
 - [Liveblocks Canvas](https://liveblocks.io/docs/use-cases/canvas)
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [FastAPI WebSockets](https://fastapi.tiangolo.com/advanced/websockets/)
-- [SQLAlchemy asyncio](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html)
-- [SQLAlchemy MySQL async dialects](https://docs.sqlalchemy.org/en/21/dialects/mysql.html)
-- [Alembic](https://alembic.sqlalchemy.org/en/latest/)
+- （2026-11-28：FastAPI、SQLAlchemy、Alembic 參考已隨後端改為 TypeScript 移除；Phase 1 計畫選定套件後補上。）
 - [MySQL 8.4 LTS](https://dev.mysql.com/doc/refman/8.4/en/which-version.html)

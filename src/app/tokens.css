@@ -146,8 +146,8 @@
      3. TYPE
      ----------------------------------------------------------------- */
   /* 字族用 --font-family-*，Tailwind 端以 --font-sans: var(--font-family-sans) 對照 */
-  --font-family-sans: "Geist", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
-  --font-family-mono: "Geist Mono", "Noto Sans TC", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-family-sans: var(--font-geist-sans, "Geist"), "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  --font-family-mono: var(--font-geist-mono, "Geist Mono"), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* OpenType：Savee 開 "liga","calt","cv01","ss07"（其自家字體專屬）。
      Geist 端先開 liga/calt；Geist 實際提供的 ss／cv 需在實作時用 wakamaifondue
@@ -191,15 +191,17 @@
 
   /* -----------------------------------------------------------------
      RADIUS — 微微圓角（覆寫參考圖的大圓角與 pill）
-     名稱刻意與 Tailwind v4 預設刻度一致（rounded-sm/md/lg/xl），
+     名稱刻意與 Tailwind v4 預設刻度一致（rounded-sm/md/lg/xl/2xl），
      所以 rounded-md 直接就是 6px，不需要在 @theme 重新對照。
-     只用 4／6／8／12；rounded-full 只給 Avatar、狀態圓點、計數 badge。
-     不得使用 rounded-2xl 以上（Gate 0 §4）。
+     主要用 6／8／12；4 只限 keycap、checkbox、卡內狀態標籤；
+     14（2xl）只限 App 外框卡片這一個元件（Gate 0 §5.2）。
+     rounded-full 只給 Avatar、狀態圓點、計數 badge。
      ----------------------------------------------------------------- */
   --radius-sm:   4px;   /* keycap、事件卡內的狀態標籤、checkbox */
   --radius-md:   6px;   /* 按鈕、chip、輸入框、NavItem 選中、IconButton、今天欄頭 */
   --radius-lg:   8px;   /* 事件卡、Task 卡、選單、Popover、Tooltip、Toast、TopBar 框 */
-  --radius-xl:   12px;  /* App 外框卡片、主內容面板、Modal、Sheet、Overview 區塊卡（全系統上限，Gate 0）*/
+  --radius-xl:   12px;  /* 主內容面板、Modal、Sheet、Overview 區塊卡 */
+  --radius-2xl:  14px;  /* 只限 App 外框卡片（全系統上限）*/
   --radius-full: 9999px;
 
   /* -----------------------------------------------------------------

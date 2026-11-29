@@ -12,3 +12,5 @@ playwright-report/
 test-results/
 .pnpm-store/
 .claude/settings.local.json
+test-results/
+playwright-report/
