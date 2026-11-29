@@ -6,6 +6,9 @@ _避免_：User、使用者帳號
 **Guest Account**：第一次開啟 App 時在本機自動建立的 Account，不需註冊；資料只存在該瀏覽器。
 _避免_：匿名使用者、訪客帳號（作為技術詞）
 
+**Project**：把相關 Task 與 CalendarEvent 收在一起、追蹤進度的容器。Guest 版只有個人 Project，不影響推薦分數。
+_避免_：資料夾、清單
+
 **Task**：需要執行並完成的工作。有象限、狀態、估時，會納入完成率分析。
 _避免_：待辦、Todo、Item
 
@@ -50,3 +53,9 @@ _避免_：完成（兩者不同）
 
 **Scope（內容範圍）**：`Individual`（只有建立者可見）或 `Team`（隸屬 Project，繼承成員權限）。
 _避免_：Workspace、空間
+
+**Calendar**：週視圖頁面（`/calendar`），顯示 CalendarEvent 與 ScheduledBlock。spec §9 稱為 Schedule；UI 與路由一律用 Calendar。
+_避免_：排程頁、行程
+
+**Board**：Workshop 裡的一張白板。Guest 版只有版面 scaffold。
+_避免_：畫布（指整個功能時）

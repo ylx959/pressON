@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Press On is a web app that applies the Eisenhower matrix plus deadlines to tell users "what is most worth doing now", growing into projects and team collaboration. Current build: a **no-login Guest MVP** — all data lives in browser IndexedDB behind repository interfaces, so Supabase can replace storage later without touching domain logic or UI.
 
 - **UI language is English.** Docs (spec, plans, design, decisions) stay in Traditional Chinese.
-- **Implement directly in the main session** — the user asked not to delegate to subagents.
-- Pages: Overview (`/overview`, views `?view=next|quadrant|all`), Projects (`/projects`, `/projects/[id]`), Calendar (`/calendar`, week view), Workshop (`/workshop`, **scaffold only** — no board functionality yet), Analytics, Settings. `/` redirects to `/overview` and is reserved for a future marketing page.
+- **Implement directly in the main session** — the user asked not to delegate to subagents (the project's custom agents were removed).
+- Pages: Overview (`/overview`, views `?view=next|quadrant|all`), Projects (`/projects`, `/projects/[id]`), Calendar (`/calendar`, week view), Workshop (`/workshop`, **scaffold only** — no board functionality yet), Analytics, Settings. `/` redirects to `/overview` and is reserved for a future marketing page. What each page should do and what is still missing: `docs/views/`.
 
 ## Commands
 
@@ -49,7 +49,14 @@ Enforced by `tooling/dependency-cruiser.cjs` + ESLint: `server/` has no React/Ne
 
 ## Source of truth (priority order)
 
-spec (`docs/specs/press-on-product-spec.md`, incl. §20.0 Phase 0 guest exemptions) > `docs/decisions/2026-11-28-gate-0.md` (§11 = user decisions) > `docs/plans/2026-11-28-guest-mvp.md` > `docs/design/`. The plan still describes the earlier monorepo layout; scope/behaviour rules in it still apply.
+spec (`docs/specs/press-on-product-spec.md`, incl. §20.0 Phase 0 guest exemptions) > `docs/decisions/2026-11-28-gate-0.md` (§11 = user decisions; a historical record — its file paths and monorepo layout are outdated, its decisions still apply) > `docs/views/` (per-page spec, status and TODOs) > `docs/design/design-system.md` (look, tokens, copy).
+
+Other docs: `docs/architecture/architecture.md` (current layering, services, domain rules), `docs/GLOSSARY.md` (terms). The Guest MVP plan, spec review, `pages.md`, mockup and design research were deleted once done — find them in git history if needed.
+
+## Keeping docs current
+
+- `docs/views/<page>.md` mirrors `src/views/<page>.tsx`; each feature is marked ✅ done / ◐ partial or differs from spec / ☐ not started, followed by a TODO checklist tagged **MVP**, **MVP (M2)**, **後續** (needs login/backend/team) or **決策** (needs a user decision). Cross-page items (shell, TaskEditor, history records) live in `docs/views/README.md`.
+- When you change a page, update its status marks and tick or remove TODOs in the same change. When a whole doc's work is finished, delete it rather than leaving it stale.
 
 ## Rules that are easy to get wrong
 

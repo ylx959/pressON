@@ -1,6 +1,6 @@
 # Press On 產品與技術規格 v1
 
-> 狀態：v1 規格基線。最後整理日期：2026-11-28。本文件定義產品規則與技術邊界；尚未開始實作，implementation plan 將按交付階段分開建立。
+> 狀態：v1 規格基線。最後整理日期：2026-11-29。本文件定義產品規則與技術邊界。Phase 0（Guest MVP，§20.0）已實作，各頁面的實作狀態與待辦見 `docs/views/`；現行程式架構見 `docs/architecture/architecture.md`。
 
 現階段優先定義產品規則、資料模型、權限、外部整合與系統架構。UI、視覺風格與詳細頁面呈現延後討論。
 
@@ -388,6 +388,8 @@ Analytics 可以把長期高 Overrun Rate、高估時追加比例及低排程充
 
 Overview 固定在主要功能區最上方；Settings 與 Account 固定在底部；未來新增的一級功能放在 Settings 以上。
 
+**Phase 0 實作（2026-11-29）**：Schedule 在 UI 與路由上命名為 **Calendar**（`/calendar`）；Messages 尚未加入導覽。目前順序為 Overview、Projects、Calendar、Workshop、Analytics、Settings，Account 在最底部。
+
 ## 10. 核心領域資料模型
 
 ### 10.1 Account
@@ -748,7 +750,7 @@ Phase 0 是 Phase 1 之前、免登入、資料只存在使用者瀏覽器的預
 
 **仍須遵守**：UTC 儲存、UUIDv7 不可變 ID、`created_at`／`updated_at`／`created_by`、30 天軟刪除、Audit Log 與資料寫入同一交易、樂觀鎖 `version`、`algorithm_version`、TaskStatusHistory／QuadrantHistory／EstimateRevision 不可變、所有 Task／Schedule／推薦領域規則。目的是讓 Phase 0 產生的歷史日後可直接用於 Analytics。
 
-**範圍限制**：只有 `Individual` 內容；不含 Team、ProjectMember 管理、Milestone、TaskDependency UI、Workshop、Messages、Analytics 畫面（這些只有佔位頁）；不含自動重排引擎；桌面瀏覽器 ≥1024px。
+**範圍限制**：只有 `Individual` 內容；不含 Team、ProjectMember 管理、Milestone、TaskDependency UI、Messages；不含自動重排引擎；桌面瀏覽器 ≥1024px。Workshop 只有版面 scaffold（`docs/views/workshop.md`）。Analytics 提供最小版指標：完成數、完成率、週期時間中位數、緊急化次數、象限分布、價值校準（`docs/views/analytics.md`，2026-11-29 依實作更新）。
 
 **Guest Project（2026-11-28 新增，來源：使用者決定 2026-11-28；落地方式見 `docs/decisions/2026-11-28-gate-0.md` §11）**：Phase 0 提供個人 Project，資料同樣存在本機。
 
